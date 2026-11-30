@@ -76,6 +76,12 @@ namespace AgOpenGPS
         public bool isEasyDriveMode;
         public bool isEasyDriveRequested;
 
+        // Set by FormJob "Shape File" button -> Controls opens FormFieldShapeImport
+        public bool isShapeImportRequested;
+
+        // Set by FormBoundary "Geoportal" button -> Controls opens FormGeoportalBoundary
+        public bool isGeoportalBoundaryRequested;
+
         public string displayFieldName => AppModel.Fields.ActiveField != null ? AppModel.Fields.ActiveField.Name : gStr.gsNone;
 
 
@@ -151,6 +157,44 @@ namespace AgOpenGPS
         /// </summary>
         public WorldGrid worldGrid;
 
+        // Cadastral parcel outlines (crisp vector lines on the main map)
+        public CParcels parcels = new CParcels();
+
+        // last CParcelCache.Version the main-map segments were built from
+        private int parcelCacheDrawnVersion;
+
+        /// <summary>
+        /// Rebuild the main-map parcel segments from the shared tile cache, off the
+        /// UI thread (outline reprojection is the part that used to stutter the UI).
+        /// The finished array is swapped in with one reference write.
+        /// </summary>
+        public void RebuildParcelSegments()
+        {
+            var plane = AppModel.LocalPlane;
+            Task.Run(() =>
+            {
+                var list = CParcelCache.Snapshot();
+                var segs = new List<GeoCoord>();
+                foreach (var p in list)
+                {
+                    int n = p.Outer.Count;
+                    if (n < 3) continue;
+
+                    var ring = new GeoCoord[n];
+                    for (int i = 0; i < n; i++)
+                        ring[i] = plane.ConvertWgs84ToGeoCoord(
+                            new Wgs84(p.Outer[i].Lat, p.Outer[i].Lng));
+
+                    for (int i = 0; i < n; i++)
+                    {
+                        segs.Add(ring[i]);
+                        segs.Add(ring[(i + 1) % n]);
+                    }
+                }
+                parcels.Segments = segs.ToArray();
+            });
+        }
+
         /// <summary>
         /// The NMEA class that decodes it
         /// </summary>
@@ -196,6 +240,7 @@ namespace AgOpenGPS
         /// Auto Headland YouTurn
         /// </summary>
         public CYouTurn yt;
+        public CTurnCalib turnCal;
 
         /// <summary>
         /// Our vehicle only
@@ -218,6 +263,56 @@ namespace AgOpenGPS
         public CBoundary bnd;
 
         /// <summary>
+        /// Turn limit lines (NV custom) - how far the wheels may go while turning
+        /// </summary>
+        public CTurnLimitLines tnl;
+
+        /// <summary>NV custom - field pass plan (F05 phase 3)</summary>
+        public CTurnPlan plan;
+
+        /// <summary>NV custom - planting job: seedling spots + what is already planted (F50)</summary>
+        public CPlanting planting;
+
+        /// <summary>
+        /// NV custom F50 - the orchard rows of the open field (Orchard.txt). The rows are the
+        /// DEFINITION of the orchard; the driving path is derived from them plus the implement
+        /// settings (see OrchardRebuildTracks), and they are drawn as thin lines on the map.
+        /// </summary>
+        public readonly List<OrchRow> orchRows = new List<OrchRow>();
+
+        /// <summary>
+        /// NV custom F50 (2026-08-16) - manual per-pass clearance offset profile (RowOffsets.txt),
+        /// keyed by derived track name. See OrchardApplyOffsetStep / COrchard.ApplyOffsetProfile.
+        /// </summary>
+        public readonly Dictionary<string, double> orchOffsets = new Dictionary<string, double>();
+
+        /// <summary>
+        /// NV custom F50 (2026-08-11) - records an orchard row from the painted sections while
+        /// the small recorder window is open. Idle (isArmed = false) unless that window is up.
+        /// </summary>
+        public COrchardRecorder orchRec;
+
+
+        /// <summary>NV custom F50 - the recorder window while it is open, so the main form can
+        /// pass the trigger key to it (the window itself never takes focus).</summary>
+        public FormOrchardRecord orchRecWin;
+
+        /// <summary>NV custom F50 - "implement too wide for this inter-row" alert, "" = fits</summary>
+        public string orchardWarn = "";
+
+        /// <summary>
+        /// NV custom F50 (2026-08-01) - RTK gate state. In an orchard a lost fix is not a
+        /// nuisance but a hazard: the position jumps, guidance answers with a hard correction and
+        /// the machine swerves into a tree. While the fix is gone the steer angle is FROZEN at
+        /// what it was the moment before, for OrchardFixFreezeMs, and if the fix has not come back
+        /// by then autosteer is dropped. MinValue = the fix is good and nothing is frozen.
+        /// </summary>
+        public DateTime orchardFixLostUtc = DateTime.MinValue;
+
+        /// <summary>NV custom F50 - the steer angle held while the fix is gone (0.01 deg)</summary>
+        public short orchardFrozenSteerAngle;
+
+        /// <summary>
         /// Building a headland instance
         /// </summary>
         public CHeadLine hdl;
@@ -231,6 +326,12 @@ namespace AgOpenGPS
         /// Heading, Roll, Pitch, GPS, Properties
         /// </summary>
         public CAHRS ahrs;
+
+        //F10 Advanced Sensor Fusion: cabin compensation + heading observer + raw logger
+        public CKinematicModel kinModel;
+        public CRollCorrection rollCorr;
+        public CImuSerialTM171 tm171;
+        public CRawLogger rawLog;
 
         /// <summary>
         /// Recorded Path
@@ -317,6 +418,60 @@ namespace AgOpenGPS
             //winform initialization
             InitializeComponent();
 
+            //NV F06 feature lock: optional features stay hidden unless the
+            //encrypted per-install config unlocks them (basic vs advanced user)
+            CFeatureLock.Load();
+            mapAppToolStripMenu.Visible = CFeatureLock.IsOn(CFeatureLock.FeatureGeoportal);
+            //F50: the planner lives in the Field tools menu (it defines the FIELD), the old
+            //flyout button is gone
+            orchardToolStripMenuItem.Visible = CFeatureLock.IsOn(CFeatureLock.FeatureOrchard);
+            //F07 Integration Test — add the Wizards item only when the config unlocks it
+            if (CFeatureLock.IsOn(CFeatureLock.FeatureIntegrationTest))
+            {
+                var itMenu = new System.Windows.Forms.ToolStripMenuItem("Integration Test")
+                {
+                    Image = Properties.Resources.Chart,
+                    ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+                };
+                itMenu.Click += (s, e) =>
+                {
+                    Form f = Application.OpenForms["FormIntegrationTest"];
+                    if (f != null) { f.Focus(); return; }
+                    new FormIntegrationTest(this).Show(this);
+                };
+                wizardsMenu.DropDownItems.Add(itMenu);
+            }
+            //F10 Advanced Sensor Fusion — same pattern, own unlock
+            if (CFeatureLock.IsOn(CFeatureLock.FeatureSensorFusion))
+            {
+                var sfMenu = new System.Windows.Forms.ToolStripMenuItem("Advanced Sensor Fusion")
+                {
+                    Image = Properties.Resources.Chart,
+                    ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+                };
+                sfMenu.Click += (s, e) =>
+                {
+                    Form f = Application.OpenForms["FormSensorFusion"];
+                    if (f != null) { f.Focus(); return; }
+                    new FormSensorFusion(this).Show(this);
+                };
+                wizardsMenu.DropDownItems.Add(sfMenu);
+            }
+            //the orchard unlock needs the Turn window too (orchard plan = PATH tab)
+            if (!CFeatureLock.IsOn(CFeatureLock.FeatureTurnApp)
+                && !CFeatureLock.IsOn(CFeatureLock.FeatureOrchard))
+                turnLinesToolStripMenuItem.Visible = false;
+
+            //author-issued endpoints win over stored settings (updatable by
+            //sending the user a new config when DGU changes the URLs)
+            if (CFeatureLock.IsOn(CFeatureLock.FeatureGeoportal))
+            {
+                string wms = CFeatureLock.Endpoint("wmsOrtho");
+                if (wms.Length > 0) Properties.Settings.Default.setMap_customWmsUrl = wms;
+                string wfs = CFeatureLock.Endpoint("wfsParcels");
+                if (wfs.Length > 0) Properties.Settings.Default.setMap_parcelWfsUrl = wfs;
+            }
+
             InitializeLanguages();
 
             AppCore = new ApplicationCore(
@@ -349,6 +504,8 @@ namespace AgOpenGPS
                 new CPatches(this)
             };
 
+            orchRec = new COrchardRecorder(this);
+
             //our NMEA parser
             pn = new CNMEA(this);
 
@@ -367,6 +524,7 @@ namespace AgOpenGPS
 
             ////new instance of auto headland turn
             yt = new CYouTurn(this);
+            turnCal = new CTurnCalib(this);
 
             //module communication
             mc = new CModuleComm(this);
@@ -374,11 +532,23 @@ namespace AgOpenGPS
             //boundary object
             bnd = new CBoundary(this);
 
+            //turn limit lines (NV custom)
+            tnl = new CTurnLimitLines(this);
+            plan = new CTurnPlan(this);
+            planting = new CPlanting(this);
+
             //nmea simulator built in.
             sim = new CSim(this);
 
             ////all the attitude, heading, roll, pitch reference system
             ahrs = new CAHRS();
+
+            //F10
+            kinModel = new CKinematicModel();
+            rollCorr = new CRollCorrection();
+            tm171 = new CImuSerialTM171();
+            rawLog = new CRawLogger(this);
+            LoadSensorFusionSettings();
 
             //A recorded path
             recPath = new CRecordedPath(this);
@@ -669,6 +839,9 @@ namespace AgOpenGPS
             {
                 btnSectionMasterAuto.PerformClick();
             }
+
+            //F10: release the TM171 COM port before the process goes (REQ 2026-10-02-1)
+            tm171?.Stop();
 
             // Execute shutdown with proper exception handling
             try
@@ -1060,6 +1233,12 @@ namespace AgOpenGPS
             AppModel.Fields.OpenField();
             startCounter = 0;
 
+            // Parcels start OFF on every field open (and new field); shown only on request
+            // via Map App ON, which then loads from the per-field cache (or the internet).
+            parcels.Clear();
+            Properties.Settings.Default.setMap_showParcelsOnMain = false;
+            MapHudReset();
+
             btnFieldStats.Visible = true;
 
             btnSectionMasterManual.Enabled = true;
@@ -1125,6 +1304,8 @@ namespace AgOpenGPS
             btnContour.Enabled = true;
             btnTrack.Enabled = true;
             btnABDraw.Enabled = true;
+            btnSmartAB.Enabled = true;
+            orchardToolStripMenuItem.Enabled = true;
             btnCycleLines.Image = Properties.Resources.ABLineCycle;
             btnCycleLinesBk.Image = Properties.Resources.ABLineCycleBk;
 
@@ -1184,6 +1365,13 @@ namespace AgOpenGPS
             recPath.recList.Clear();
             recPath.StopDrivingRecordedPath();
             panelDrag.Visible = false;
+
+            //F50 planting: the job belongs to the field that is being closed
+            planting.Clear();
+            //F50: so do the orchard rows (and with them the derived path)
+            orchRows.Clear();
+            orchardWarn = "";
+            trk.isOrchardAuto = false;
 
             //make sure hydraulic lift is off
             p_239.pgn[p_239.hydLift] = 0;
@@ -1322,6 +1510,8 @@ namespace AgOpenGPS
             btnContour.Image = Properties.Resources.ContourOff;
             ct.isContourOn = false;
 
+            btnSmartAB.Enabled = false;
+            orchardToolStripMenuItem.Enabled = false;
             btnABDraw.Enabled = false;
             btnCycleLines.Image = Properties.Resources.ABLineCycle;
             //btnCycleLines.Enabled = false;
@@ -1342,6 +1532,10 @@ namespace AgOpenGPS
             yt.ResetYouTurn();
             DisableYouTurnButtons();
 
+            //turn limit lines + pass plan are per field
+            tnl.Reset();
+            plan.Reset();
+
             //reset acre and distance counters
             fd.workedAreaTotal = 0;
 
@@ -1357,6 +1551,7 @@ namespace AgOpenGPS
             PanelsAndOGLSize();
             SetZoom();
             worldGrid.BingMap = null;
+            MapHudReset();
 
             panelSim.Top = Height - 60;
 
@@ -1394,6 +1589,7 @@ namespace AgOpenGPS
             boundariesToolStripMenuItem.Enabled = isOn;
             headlandToolStripMenuItem.Enabled = isOn;
             headlandBuildToolStripMenuItem.Enabled = isOn;
+            turnLinesToolStripMenuItem.Enabled = isOn;
             flagByLatLonToolStripMenuItem.Enabled = isOn;
             tramLinesMenuField.Enabled = isOn;
             tramsMultiMenuField.Enabled = isOn;
@@ -1407,6 +1603,7 @@ namespace AgOpenGPS
                 boundariesToolStripMenuItem.Enabled = false;
                 headlandToolStripMenuItem.Enabled = false;
                 headlandBuildToolStripMenuItem.Enabled = false;
+                turnLinesToolStripMenuItem.Enabled = false;
                 tramLinesMenuField.Enabled = false;
                 tramsMultiMenuField.Enabled = false;
                 recordedPathStripMenu.Enabled = false;

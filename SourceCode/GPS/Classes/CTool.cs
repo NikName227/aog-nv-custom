@@ -30,6 +30,14 @@ namespace AgOpenGPS
         public bool isToolTrailing, isToolTBT;
         public bool isToolRearFixed, isToolFrontFixed;
 
+        //F50 orchard tool type: the implement carries the processing settings
+        //(pass pattern) - the orchard rows themselves live with the field
+        public bool isToolOrchard;
+
+        //F50 (SIM 0729): how the AB lines follow the rows - COrchard.PathOnePass /
+        //PathMultiPass / PathOnRow
+        public int orchardPathMode;
+
         public bool isMultiColoredSections, isSectionOffWhenOut;
 
         public double hitchLength;
@@ -77,6 +85,11 @@ namespace AgOpenGPS
             isToolTrailing = Properties.ToolSettings.Default.setTool_isToolTrailing;
             isToolTBT = Properties.ToolSettings.Default.setTool_isToolTBT;
             isToolFrontFixed = Properties.ToolSettings.Default.setTool_isToolFront;
+            //NV F06: a locked install ignores a stale Orchard tool selection
+            isToolOrchard = Properties.ToolSettings.Default.setTool_isToolOrchard
+                && CFeatureLock.IsOn(CFeatureLock.FeatureOrchard);
+
+            orchardPathMode = COrchard.ResolvePathMode();
 
             lookAheadOnSetting = Properties.ToolSettings.Default.setVehicle_toolLookAheadOn;
             lookAheadOffSetting = Properties.ToolSettings.Default.setVehicle_toolLookAheadOff;

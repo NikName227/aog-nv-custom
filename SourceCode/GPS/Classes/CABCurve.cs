@@ -138,6 +138,15 @@ namespace AgOpenGPS
             {
                 lastSecond = mf.secondsSinceStart;
 
+                //REQ 2026-08-15-6: same as CABLine - while our turn owns the pass it must not
+                //be re-picked from the vehicle position (that overwrote the turn's line swap
+                //within half a second while autosteer was off). The curve sets isHeadingSameWay
+                //in two branches, so the pass is captured here and put back below; everything
+                //in between (distanceFromRefLine, the point search) keeps running.
+                bool isPassPinned = mf.yt.IsPassPinned;
+                bool pinnedSameWay = isHeadingSameWay;
+                int pinnedPathsAway = howManyPathsAway;
+
                 if (track.mode != TrackMode.waterPivot)
                 {
                     int refCount = track.curvePts.Count;
@@ -228,6 +237,30 @@ namespace AgOpenGPS
 
                 if (RefDist < 0) howManyPathsAway = (int)(RefDist - 0.5);
                 else howManyPathsAway = (int)(RefDist + 0.5);
+
+                //the turn owns the pass while it runs - put back what it decided
+                if (isPassPinned) howManyPathsAway = pinnedPathsAway;
+                if (mf.yt.IsDirPinned) isHeadingSameWay = pinnedSameWay;
+
+                //NV follow plan: before autosteer is engaged, lead the driver to the
+                //plan's first not-worked pass instead of the nearest one (spec 4.3).
+                //Gated to autosteer OFF and no active turn so it only reshapes the line
+                //the driver aims at - never commands a cross-track jerk. Once aligned and
+                //steering, physical nearest = plan target, so this is a no-op from then on.
+                //Field 2026-07-28: also gated to the auto turn button ON - with turns off
+                //the guidance is fully stock (line follows the vehicle, not the plan).
+                if (!mf.isBtnAutoSteerOn && !mf.yt.isYouTurnTriggered
+                    && mf.yt.isYouTurnBtnOn
+                    && mf.plan.TryGuidanceOffset(out int planIdx))
+                    howManyPathsAway = planIdx;
+
+                //F50 t10: a derived orchard pass is ONE line, not a reference for endless
+                //parallel passes. The passes already exist as their own tracks (one per
+                //inter-row / per row), so offsetting by tool width only pulled the driver onto
+                //something that was never planned - straight over a tree row when the width
+                //and the row spacing do not match. The next inter-row is reached by selecting
+                //the next derived line (auto), not by stepping this one sideways.
+                if (track.isOrchardDerived && mf.trk.isOrchardAuto) howManyPathsAway = 0;
             }
 
             if (!isCurveValid || howManyPathsAway != lastHowManyPathsAway || (isHeadingSameWay != lastIsHeadingSameWay && mf.tool.offset != 0))
@@ -249,7 +282,10 @@ namespace AgOpenGPS
                 curList = await build;
                 findGlobalNearestCurvePoint = true;
 
-                if (mf.isSideGuideLines && mf.camera.camSetDistance > mf.tool.width * -400)
+                //F50 t10: no side guide lines on a derived orchard pass - they marched across
+                //the field in tool-width steps and could sit on the trees
+                if (mf.isSideGuideLines && mf.camera.camSetDistance > mf.tool.width * -400
+                    && !(track.isOrchardDerived && mf.trk.isOrchardAuto))
                 {
                     if (buildList != null)
                         await buildList;
@@ -1067,7 +1103,13 @@ namespace AgOpenGPS
 
             int ptCount = mf.trk.gArr[mf.trk.idx].curvePts.Count;
 
-            if (mf.trk.gArr[mf.trk.idx].mode != TrackMode.waterPivot)
+            //F50 t10 (SIM 0730): on a derived orchard pass the reference line is NOT drawn. AOG's
+            //reference is the edge of pass 0, so on an orchard pass it lands half a tool width
+            //off the driven line - right along the tractor's flank, dashed, looking like a line
+            //to follow. The pass itself (violet) and the guidance line are what count here.
+            bool isOrchardPass = mf.trk.gArr[mf.trk.idx].isOrchardDerived && mf.trk.isOrchardAuto;
+
+            if (mf.trk.gArr[mf.trk.idx].mode != TrackMode.waterPivot && !isOrchardPass)
             {
                 if (mf.trk.gArr[mf.trk.idx].curvePts == null || mf.trk.gArr[mf.trk.idx].curvePts.Count == 0) return;
 
@@ -1148,6 +1190,7 @@ namespace AgOpenGPS
                     GL.End();
 
                     mf.yt.DrawYouTurn();
+                    mf.yt.DrawApproachPreview();
                 }
             }
 

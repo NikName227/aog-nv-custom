@@ -139,6 +139,23 @@ namespace AgOpenGPS
                 //reset the counter
                 fourSecondCounter = 0;
 
+                //NV parcel shared cache: keep the 1 km of tiles around the vehicle
+                //loaded (disk/WFS, background) and refresh the crisp main-map
+                //segments whenever the cache grew - nothing here blocks the UI
+                if (isJobStarted && Settings.Default.setMap_showParcelsOnMain
+                    && CFeatureLock.IsOn(CFeatureLock.FeatureGeoportal))
+                {
+                    CParcelCache.EnsureCoverage(
+                        AppModel.CurrentLatLon.Latitude, AppModel.CurrentLatLon.Longitude,
+                        Settings.Default.setMap_parcelWfsUrl);
+
+                    if (CParcelCache.Version != parcelCacheDrawnVersion)
+                    {
+                        parcelCacheDrawnVersion = CParcelCache.Version;
+                        RebuildParcelSegments();
+                    }
+                }
+
                 if (isJobStarted)
                 {
                     switch (currentFieldTextCounter)
@@ -210,7 +227,21 @@ namespace AgOpenGPS
                             break;
 
                         case 3:
-                            lblCurrentField.Text = "";
+                            //NV follow plan: "pass X/N - zone Z" in the rotating HUD text
+                            if (plan.IsRuntimeOn && plan.isFlexPause)
+                            {
+                                lblCurrentField.Text = gStr.gsManualZone;
+                            }
+                            else if (plan.IsRuntimeOn)
+                            {
+                                CPlanEntry cur = plan.CurrentEntry() ?? plan.NextEntry();
+                                lblCurrentField.Text = cur == null
+                                    ? gStr.gsPasses + ": " + plan.WorkedCount() + "/" + plan.entries.Count
+                                    : gStr.gsPasses + ": " + cur.order + "/" + plan.entries.Count
+                                        + "  ·  " + gStr.gsZone + " " + cur.zone
+                                        + "  ·  " + plan.WorkedCount() + " ✓";
+                            }
+                            else lblCurrentField.Text = "";
                             break;
 
 
@@ -412,6 +443,7 @@ namespace AgOpenGPS
             boundariesToolStripMenuItem.Text = gStr.gsBoundary;
             headlandToolStripMenuItem.Text = gStr.gsHeadland;
             headlandBuildToolStripMenuItem.Text = gStr.gsHeadland + " Builder";
+            turnLinesToolStripMenuItem.Text = gStr.gsTurnLimitLines;
             deleteContourPathsToolStripMenuItem.Text = gStr.gsDeleteContourPaths;
             deleteAppliedToolStripMenuItem.Text = gStr.gsDeleteAppliedArea;
             tramLinesMenuField.Text = gStr.gsTramLines;
@@ -433,6 +465,19 @@ namespace AgOpenGPS
         public void LoadSettings()
         {
             btnChangeMappingColor.Text = Program.Version;
+
+            // F51: the turn parameters live in the machine profiles now. Migrate once, then
+            // re-read them on every profile change - LoadSettings is what a profile switch
+            // calls - and rebuild the lines that are drawn with them baked in.
+            CTurnProfileMigration.RunOnce();
+            //2026-08-12: an implement that has never carried the turn shape inherits it from the
+            //vehicle once, so nothing changes under the driver on the first run
+            CTurnProfileMigration.ShapeToTool();
+            yt?.ReloadTurnSettings();
+            //CDubins.turningRadius is static and would otherwise keep the first implement's number
+            CDubins.turningRadius = yt != null ? yt.youTurnRadius
+                : Properties.ToolSettings.Default.setTurn_youTurnRadius;
+            tnl?.BuildEffectiveLines();
 
             //metric settings
             isMetric = Settings.Default.setMenu_isMetric;
@@ -542,6 +587,9 @@ namespace AgOpenGPS
 
             isDirectionMarkers = Properties.ToolSettings.Default.setTool_isDirectionMarkers;
 
+            //F50: the orchard planner sits in the Field tools menu now
+            orchardToolStripMenuItem.Text = gStr.gsOrchard;
+
             isHeadlandDistanceOn = Settings.Default.isHeadlandDistanceOn;
 
             panelNavigation.Location = new System.Drawing.Point(90, 100);
@@ -630,6 +678,11 @@ namespace AgOpenGPS
             // for example, change of tool offset or tool width
             curve.isCurveValid = false;
             ABLine.isABValid = false;
+
+            //F50 (SIM 0729 t5): the orchard path follows the implement. This runs on every
+            //settings close and on every vehicle/tool profile load, so choosing another
+            //machine re-derives the passes from the same rows - no path is defined by hand.
+            if (isJobStarted) OrchardRebuildTracks("implement or settings changed");
 
             fd.UpdateFieldBoundaryGUIAreas();
 
@@ -849,10 +902,17 @@ namespace AgOpenGPS
 
                 btnAutoTrack.Visible = tracksVisible > 1 && trk.idx > -1 && !ct.isContourBtnOn;
 
+                //F50 2026-08-16: btnFlag (boundary point flag) hidden in orchard mode - not part
+                //of the derived-track workflow. btnTrack is NOT hidden (correction: it was
+                //earlier, but it is the launcher for the flp1 flyout that also holds
+                //btnBuildTracks/AB Draw - hiding it made those permanently unreachable, not just
+                //the track list).
+                btnFlag.Visible = !tool.isToolOrchard;
+
                 if (trk.idx > -1 && trk.gArr.Count > 0 && !ct.isContourBtnOn)
                 {
                     lblNumCu.Visible = true;
-                    lblNumCu.Text = (trk.idx + 1).ToString() + "/" + trk.gArr.Count.ToString();
+                    lblNumCu.Text = trk.DisplayCounterText;   //F50 t10: orchard = one line
                 }
                 else
                 {
@@ -1219,8 +1279,23 @@ namespace AgOpenGPS
 
                 if (isJobStarted)
                 {
+                    //REQ 2026-10-11-1: turn offset from the pivot position (autosteer off)
+                    if (TurnOffsetBtnTapped(point)) return;
+
                     if (isBtnAutoSteerOn || yt.isYouTurnBtnOn)
                     {
+                        //NV HUD skip button (below the turn icon, same x column)
+                        if (point.Y > 184 && point.Y < 224
+                            && (plan.HasSkipTarget() || plan.UndoSecondsLeft() > 0))
+                        {
+                            int skipMid = oglMain.Width / 2 + oglMain.Width / 5 + 8;
+                            if (point.X > skipMid - 58 && point.X < skipMid + 58)
+                            {
+                                HudSkipTapped();
+                                return;
+                            }
+                        }
+
                         //uturn and swap uturn direction
                         if (point.Y < 150 && point.Y > 90 && (trk.idx > -1))
                         {
@@ -1356,6 +1431,13 @@ namespace AgOpenGPS
 
                         if (isJobStarted)
                         {
+                            //F01 map + parcels toggle (drawn at Height-152 .. Height-120)
+                            if (IsMapHudVisible && point.Y > oglMain.Height - 156 && point.Y < oglMain.Height - 116)
+                            {
+                                MapHudToggle();
+                                return;
+                            }
+
                             if (point.Y > oglMain.Height - 60 && point.Y < oglMain.Height - 30)
                             {
                                 isPanelBottomHidden = !isPanelBottomHidden;
@@ -1461,7 +1543,39 @@ namespace AgOpenGPS
                 yt.ResetCreatedYouTurn();
             }
             else if (yt.isYouTurnBtnOn)
+            {
+                //NV HUD skip: with a plan running the stock "X" action (cancel that
+                //also kills the whole auto-turn button) is retired - cancel is
+                //autosteer off, write-off is the SKIP button
+                if (plan.IsRuntimeOn) return;
                 btnAutoYouTurn.PerformClick();
+            }
+        }
+
+        /// <summary>
+        /// HUD SKIP/UNDO tap (2026-07-11). Within the undo window the tap takes the
+        /// last skip - or headland write-off (REQ 2026-08-15-9) - back; otherwise it
+        /// writes off the pass the plan targets. A
+        /// maneuver already running toward it is cancelled and re-targeted - the
+        /// auto-turn button STAYS on.
+        /// </summary>
+        public void HudSkipTapped()
+        {
+            if (plan.UndoSecondsLeft() > 0)
+            {
+                plan.UndoLast();
+                yt.ResetCreatedYouTurn();
+                return;
+            }
+
+            if (plan.SkipCurrentTarget() == null) return;
+
+            if (yt.isYouTurnTriggered)
+            {
+                yt.RestorePreTriggerState();
+                yt.ResetYouTurn();
+            }
+            yt.ResetCreatedYouTurn();
         }
 
         //Function to delete flag
@@ -1572,8 +1686,11 @@ namespace AgOpenGPS
         {
             get
             {
+                //field test 2026-07-15: under 10 m the driver times the trigger - 1 decimal
                 if (distancePivotToTurnLine > 0)
-                    return ((int)(distancePivotToTurnLine)) + " m";
+                    return distancePivotToTurnLine < 10
+                        ? (distancePivotToTurnLine).ToString("N1") + " m"
+                        : ((int)(distancePivotToTurnLine)) + " m";
                 else return "--";
             }
         }
@@ -1581,7 +1698,13 @@ namespace AgOpenGPS
         {
             get
             {
-                if (distancePivotToTurnLine > 0) return (((int)(glm.m2ft * (distancePivotToTurnLine))) + " ft");
+                if (distancePivotToTurnLine > 0)
+                {
+                    double ft = glm.m2ft * distancePivotToTurnLine;
+                    return distancePivotToTurnLine < 10
+                        ? ft.ToString("N1") + " ft"
+                        : ((int)ft) + " ft";
+                }
                 else return "--";
             }
         }

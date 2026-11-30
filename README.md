@@ -1,3 +1,54 @@
+# AgOpenGPS — NV custom build 6.8.5.10
+
+This branch holds the **NV custom build** of AgOpenGPS: one commit per release, built on the
+official AgOpenGPS 6.8.5 (WinForms). The version reads `6.8.5.x` — the first three numbers are the
+official AgOpenGPS base, the last one is the custom release number.
+
+- **Download:** the compiled release (all programs in one folder) is attached to the latest
+  [GitHub Release](../../releases/latest). Only the latest build is kept there.
+- **Settings:** the assembly version stays 1.0.0.0, so an update keeps the existing settings.
+- Most custom functions are off until they are switched on, so an existing setup behaves as before.
+
+## What is added on top of AgOpenGPS 6.8.5
+
+**Turns (U / K) and turn planning**
+- U-turn driven by path curvature: curvature transitions from the measured steering speed, delay
+  and acceleration (Teach in the calibration window), entry arc easing onto the new row.
+- K-turn = U-turn with a reverse leg; pulled implement: reverse by hand, optional autosteer pause.
+- Pulled implement: the extra run past the row is computed from the hitch geometry (U, K, approach).
+- Self learning of the side offset per turn side, measured on the implement against the new row.
+- Turn limit lines: automatic from the first AB line and the boundary, offset per line and implement.
+- Field turn plan (Min U-turn): physical zones from the field shape, pass order optimizer,
+  plan follows the coverage, AB line breaks as their own zones.
+- Approach onto a pass after leaving the field (e.g. refilling).
+- Simulator that behaves like a tractor (rear axle, steering delay / speed / acceleration).
+
+**Maps, boundaries, AB lines**
+- Map App: background maps (Bing / Google satellite / national orthophoto) captured for the field.
+- Geoportal boundary: orthophoto + cadastral parcels, select parcels -> boundary.
+- Shapefile import (ZIP / SHP) for new fields.
+- Smart AB: AB lines and curves that snap to the boundary and parcel lines; measuring tool.
+- HUD button for map + cadastral parcels.
+
+**Orchards**
+- Orchard rows recorded from the painted sections, tree editing, orchard AB lines and turn plan.
+
+**Sensor fusion (Advanced Sensor Fusion window)**
+- Cabin sway compensation in four levels (per vehicle).
+- Roll correction checked against the raw antenna; TM171 IMU on the chassis over USB (roll, heading).
+
+**Feature switches**
+- Custom functions are enabled per installation through an encrypted configuration file.
+
+**Tools** (`tools/`)
+- `tools/WheelCalib/` — wheel calibration rig for the WAS auto-calibration: `ESP32/` firmware for a
+  wheel-mounted IMU (BNO085 or TM171) and `Bridge/` (Python) that forwards the measured wheel angle to
+  the AIO Teensy module. See `tools/WheelCalib/Bridge/README.md`.
+
+---
+
+*Below: the original AgOpenGPS README.*
+
 # AgOpenGPS - Guidance software
 
 # ⚠️ Project Status: Maintenance Mode

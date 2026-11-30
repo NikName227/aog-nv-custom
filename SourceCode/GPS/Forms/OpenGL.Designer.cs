@@ -3,6 +3,7 @@ using AgOpenGPS;
 using AgOpenGPS.Core.Drawing;
 using AgOpenGPS.Core.DrawLib;
 using AgOpenGPS.Core.Models;
+using AgOpenGPS.Core.Translations;
 using AgOpenGPS.Properties;
 using OpenTK;
 using OpenTK.Graphics.OpenGL;
@@ -108,6 +109,16 @@ namespace AgOpenGPS
                     #region World and Grid
 
                     worldGrid.DrawFieldSurface(fieldColor, camera.ZoomValue, isTextureOn);
+
+                    // Cadastral parcel lines: crisp vectors over the captured background area.
+                    // One batched draw call per frame (segments), bounded to the captured area.
+                    if (Properties.Settings.Default.setMap_showParcelsOnMain
+                        && worldGrid.HasBingMap && parcels.Segments.Length >= 2)
+                    {
+                        GL.LineWidth(1);
+                        GL.Color4(0f, 0.75f, 1f, 0.9f);
+                        GLW.DrawLinesPrimitive(parcels.Segments);
+                    }
 
                     if (isGridOn) worldGrid.DrawWorldGrid(worldGridColor);
 
@@ -333,6 +344,13 @@ namespace AgOpenGPS
                         //draw Boundaries
                         bnd.DrawFenceLines();
 
+                        //turn limit lines (NV custom)
+                        tnl.DrawTurnLines();
+
+                        //follow plan (NV custom): only the NEXT pass shows on the main map -
+                        //and only while auto turn is on (REQ 2026-10-17-2: off = plan paused)
+                        if (yt.isYouTurnBtnOn) plan.DrawNextPass();
+
                         GL.LineWidth(ABLine.lineWidth);
 
                         //draw the turnLines
@@ -398,6 +416,21 @@ namespace AgOpenGPS
                     recPath.DrawDubins();
 
                     #endregion
+
+                    //F50: the tree rows themselves - very thin, they are geometry, not a path
+                    if (orchRows.Count > 0) DrawOrchardRows();
+
+                    //F50 (SIM 0730): the inactive passes are NOT drawn. The row map already
+                    //shows where the machine can go, so a fan of pale violet lines on top of it
+                    //adds nothing - only the line being driven is drawn (DrawCurve).
+
+                    //F50 (SIM 0730): the trees of the orchard rows - a mapped orchard has to be
+                    //visible on the main map too, not only inside the planner
+                    if (orchRows.Count > 0) DrawOrchardTrees();
+                    if (orchRec != null && orchRec.isArmed) DrawOrchardTreeMarks();
+
+                    //F50 planting: where every seedling goes, and what is already planted
+                    if (planting.IsOn) DrawPlantSpots();
 
                     #region Flags
 
@@ -484,6 +517,13 @@ namespace AgOpenGPS
 
                     if (trk.idx > -1 && !ct.isContourBtnOn) DrawTrackInfo();
 
+                    //F50: where the driver is in the orchard, and how far the next tree is
+                    if (trk.IsOrchardAutoOn) DrawOrchardHud();
+
+                    //F50 (SIM 0729 t8): the machine does not fit into the inter-row
+                    if (orchardWarn.Length > 0) DrawOrchardWarn();
+                    if (OrchardDebugHud && tool.isToolOrchard) DrawOrchardLimitLamp();
+
                     if (bnd.bndList.Count > 0 && yt.isYouTurnBtnOn) DrawUTurnBtn();
 
                     if ((isBtnAutoSteerOn || yt.isYouTurnBtnOn) && !ct.isContourBtnOn) DrawManUTurnBtn();
@@ -498,6 +538,8 @@ namespace AgOpenGPS
                     if (tool.isDisplayTramControl && tram.displayMode != 0) { DrawTramMarkers(); }
 
                     if (vehicle.isHydLiftOn) DrawLiftIndicator();
+
+                    if (TurnOffsetBtnVisible()) DrawTurnOffsetBtn();
 
                     if (isReverse || isChangingDirection)
                         DrawReverse();
@@ -752,6 +794,9 @@ namespace AgOpenGPS
 
                     //NMEA elevation file
                     if (isLogElevation && sbGrid.Length > 0) FileSaveElevation();
+
+                    //F50 planting: same reason - a planting day must survive a crash
+                    planting.SaveIfDirty(GetFieldDir(true));
 
                     //ExportFieldAs_KML();
                 }
@@ -1769,13 +1814,34 @@ namespace AgOpenGPS
             }
         }
 
+        /// <summary>
+        /// Field feedback 2026-07-27: "the driver has to act NOW" - the pivot is inside the
+        /// trigger tolerance of a turn that is built and waiting, so this is the moment to
+        /// stop or to shuttle forward. Drives the green/blue split on the READY text and the
+        /// turn arrow. turnArmed is only fed while the turn limit lines are on AND a turn is
+        /// built (Position.designer.cs), and it holds its last value until ResetCreatedYouTurn,
+        /// so it has to be gated on both or it sticks green. Feature off = stock, always green.
+        /// </summary>
+        private bool IsTurnActionDue()
+        {
+            if (!tnl.IsFeatureOn) return true;
+            return yt.youTurnPhase == 10 && yt.turnArmed;
+        }
+
         private void DrawUTurnBtn()
         {
             GL.Enable(EnableCap.Texture2D);
 
             if (!yt.isYouTurnTriggered)
             {
-                if (distancePivotToTurnLine > 0 && !yt.isOutOfBounds && yt.youTurnPhase == 10) GL.Color3(0.3f, 0.95f, 0.3f);
+                if (distancePivotToTurnLine > 0 && !yt.isOutOfBounds && yt.youTurnPhase == 10)
+                {
+                    //field feedback 2026-07-27: green only inside the trigger tolerance (act
+                    //now); light blue while the turn is ready but still far off. Turn limit
+                    //lines off => turnArmed is never fed, so keep the stock green.
+                    if (IsTurnActionDue()) GL.Color3(0.3f, 0.95f, 0.3f);
+                    else GL.Color3(0.35f, 0.65f, 0.95f);
+                }
                 else GL.Color3(0.97f, 0.635f, 0.4f);
                 //mc.autoSteerData[mc.sdX] = 0;
                 p_239.pgn[p_239.uturn] = 0;
@@ -1787,10 +1853,15 @@ namespace AgOpenGPS
                 p_239.pgn[p_239.uturn] = 1;
             }
 
-            Texture2D turnTexture = !yt.isYouTurnTriggered ? ScreenTextures.Turn : ScreenTextures.TurnCancel;
+            //NV HUD skip (2026-07-11): with a plan running the stock "X" (cancel that
+            //also kills the auto-turn button) is retired - cancel = autosteer off,
+            //write-off = the SKIP button below. Stock (plan OFF) keeps the X.
+            Texture2D turnTexture = (!yt.isYouTurnTriggered || plan.IsRuntimeOn)
+                ? ScreenTextures.Turn : ScreenTextures.TurnCancel;
             //int bottom = 90;
             int two3 = oglMain.Width / 5;
-            XyCoord turnTextureCenter = new XyCoord(two3, 120);
+            //user 17.11.: half a digit higher so it clears the metres below
+            XyCoord turnTextureCenter = new XyCoord(two3, 104);
             turnTexture.DrawCentered(turnTextureCenter, !yt.isTurnLeft ? new XyDelta(62, 30) : new XyDelta(-62, 30));
 
             //draw K turn/ normal turn button
@@ -1798,35 +1869,339 @@ namespace AgOpenGPS
 
             GL.Color3(1.0f, 1.0f, 1.0f);
 
-            Texture2D uTurnTexture = yt.uTurnStyle == 0 ? ScreenTextures.UTurnU : ScreenTextures.UTurnH;
+            Texture2D uTurnTexture = yt.activeTurnStyle == 0 ? ScreenTextures.UTurnU : ScreenTextures.UTurnH;
             XyCoord uTurnTextureCenter = new XyCoord(two3, 130);
             uTurnTexture.DrawCentered(uTurnTextureCenter, new XyDelta(32, 30));
 
             two3 -= 140;
             GL.Color3(0.927f, 0.9635f, 0.74f);
 
-            if (isMetric)
+            //field test 2026-07-15: the mid-maneuver meters read wrong on the split K
+            //(path swaps reset the measure) - hidden until a correct one exists; the
+            //drive-direction cue and the state text carry the maneuver
+            if (!yt.isYouTurnTriggered)
+                font.DrawText(-40 + two3, 120, isMetric ? DistPivotM : DistPivotFt);
+
+            //turn limit lines: unmistakable maneuver state for the driver
+            if (tnl.IsFeatureOn || yt.isYouTurnTriggered)
             {
-                if (!yt.isYouTurnTriggered)
+                string state = "";
+                if (yt.isYouTurnTriggered)
                 {
-                    font.DrawText(-40 + two3, 120, DistPivotM);
+                    //maneuver running right now
+                    GL.Color3(0.98f, 0.35f, 0.98f);
+                    state = (yt.activeTurnStyle == 1 ? "K-TURN" : "U-TURN") + " !";
+                }
+                else if (yt.youTurnPhase == 10 && !yt.isOutOfBounds)
+                {
+                    if (yt.turnOvershot)
+                    {
+                        //drove past the turn start - wheels would cross the line, back up
+                        GL.Color3(0.97f, 0.3f, 0.3f);
+                        state = "REVERSE";
+                    }
+                    else
+                    {
+                        //maneuver planned, waiting for the trigger distance. Green is the
+                        //ACTION cue (inside tolerance: stop / shuttle forward now), light
+                        //blue means ready but still approaching (field feedback 2026-07-27).
+                        if (IsTurnActionDue()) GL.Color3(0.25f, 0.97f, 0.3f);
+                        else GL.Color3(0.35f, 0.65f, 0.95f);
+                        state = (yt.activeTurnStyle == 1 ? "K" : "U") + " READY";
+                    }
+                }
+                else if (tnl.IsFeatureOn)
+                {
+                    GL.Color4(0.95f, 0.65f, 0.05f, 0.9f);
+                    state = "TURN LINES ON";
+                }
+                if (state.Length > 0) font.DrawText(-40 + two3, 155, state, 1.1);
+            }
+
+            //field fix 2c (2026-07-10): big drive-direction instruction above the
+            //maneuver display (split K: forward -> reverse -> forward) + a soft
+            //beep whenever the instruction changes so eyes can stay off the screen
+            int driveDir = yt.GuidedDriveDir();
+            if (driveDir != 0)
+            {
+                if (driveDir > 0) GL.Color3(0.25f, 0.97f, 0.3f);
+                else GL.Color3(0.97f, 0.55f, 0.15f);
+                //user 17.11.: under the SKIP button (box 202..238) - rare, keeps the arrow clear
+                font.DrawText(-40 + two3, 248,
+                    driveDir > 0 ? gStr.gsDriveForward : gStr.gsDriveReverse, 1.2);
+            }
+            if (driveDir != 0 && driveDir != lastGuidedDriveDir && sounds.isTurnSoundOn)
+                (driveDir > 0 ? sounds.sndAutoSteerOn : sounds.sndAutoSteerOff).Play();
+            lastGuidedDriveDir = driveDir;
+
+            //wizard redesign (2026-07-16): translucent plan-follow badge ABOVE the
+            //drive cue - green serpentine = the plan is being followed, orange with
+            //"!" = plan active but handed to the driver (manual-flex zone). Drawn
+            //with GL lines so it stays readable over any field background.
+            if (plan.IsRuntimeOn)
+            {
+                bool planWarn = plan.isFlexPause;
+                //REQ 2026-10-17-2: auto turn off = the plan is paused, the badge goes grey
+                bool planPaused = !yt.isYouTurnBtnOn;
+                //feedback 2026-07-21: moved further right, ~3 icon widths clear of the drive cue
+                double loopCx = two3 + 136;
+                GL.Disable(EnableCap.Texture2D);
+
+                GL.Color4(1f, 1f, 1f, 0.30f);
+                DrawRoundedRectOutline(loopCx - 21, 33, loopCx + 21, 75, 8);
+
+                if (planPaused) GL.Color4(0.62f, 0.62f, 0.62f, 0.75f);
+                else if (planWarn) GL.Color4(0.97f, 0.63f, 0.15f, 0.92f);
+                else GL.Color4(0.47f, 0.92f, 0.51f, 0.90f);
+
+                GL.LineWidth(3.5f);
+                GL.Begin(PrimitiveType.LineStrip);
+                GL.Vertex2(loopCx - 11, 67);                 //left pass, bottom up
+                GL.Vertex2(loopCx - 11, 47);
+                GL.Vertex2(loopCx - 9.9, 44.2);              //arc over the top
+                GL.Vertex2(loopCx - 5.5, 42.5);
+                GL.Vertex2(loopCx - 1.1, 44.2);
+                GL.Vertex2(loopCx, 47);
+                GL.Vertex2(loopCx, 61);                      //middle pass, down
+                GL.Vertex2(loopCx + 1.1, 63.8);              //arc under the bottom
+                GL.Vertex2(loopCx + 5.5, 65.5);
+                GL.Vertex2(loopCx + 9.9, 63.8);
+                GL.Vertex2(loopCx + 11, 61);
+                GL.Vertex2(loopCx + 11, 41);                 //right pass, up + arrow
+                GL.End();
+                GL.Begin(PrimitiveType.LineStrip);
+                GL.Vertex2(loopCx + 7.5, 46);
+                GL.Vertex2(loopCx + 11, 40);
+                GL.Vertex2(loopCx + 14.5, 46);
+                GL.End();
+
+                GL.Enable(EnableCap.Texture2D);
+                if (planWarn && !planPaused)
+                {
+                    GL.Color4(0.97f, 0.63f, 0.15f, 0.95f);
+                    font.DrawText(loopCx + 24, 33, "!", 1.2);
+                }
+
+                //feedback 2026-07-20: pass counter directly UNDER the loop badge,
+                //e.g. "1/8" (current pass / total). Tied to the badge - shows only
+                //while the plan is being followed. The rotating name/state text stays above.
+                CPlanEntry curPass = plan.CurrentEntry() ?? plan.NextEntry();
+                string passTxt = (curPass == null)
+                    ? plan.WorkedCount() + "/" + plan.entries.Count
+                    : curPass.order + "/" + plan.entries.Count;
+                double passSc = 0.9;
+                GL.Color4(0.96f, 0.96f, 0.96f, 0.95f);
+                font.DrawText((int)(loopCx - passTxt.Length * 0.45 * 22 * passSc), 78, passTxt, passSc);
+            }
+
+            //REQ 2026-11-16-1 (TestBench markup 16.11.): the side offset of the U entry, LEFT | RIGHT in
+            //metres, left of the plan badge - only while the turn is switched on
+            if (tnl.IsFeatureOn && yt.isYouTurnBtnOn)
+            {
+                string offTxt = yt.UOffsetForSide(true).ToString("N2") + " | " + yt.UOffsetForSide(false).ToString("N2");
+                double offSc = 0.6;
+                double offRight = two3 + 136 - 78;          // the plan badge sits at two3 + 136
+                GL.Enable(EnableCap.Texture2D);
+                GL.Color4(0.96f, 0.96f, 0.96f, 0.95f);
+                //user 17.11.: two digit heights up, clear of the cross-track bar
+                font.DrawText((int)(offRight - offTxt.Length * 0.9 * 22 * offSc), 12, offTxt, offSc);
+            }
+
+            //REQ 2026-11-16-1: the K's exit / reverse is the driver's now - say so, big, until the forward entry
+            if (yt.KSteerHold)
+            {
+                string hold = yt.KManualReverse ? gStr.gsKManualRev : gStr.gsKPauseHud;
+                double hSc = 1.0;
+                GL.Enable(EnableCap.Texture2D);
+                GL.Color4(1.0f, 0.85f, 0.1f, 0.98f);
+                font.DrawText((int)(oglMain.Width / 2.0 - hold.Length * 0.45 * 22 * hSc), 120, hold, hSc);
+            }
+
+            //NV HUD skip (2026-07-11): small transparent button - thin rounded
+            //outline + text. SKIP writes off the targeted pass; for 10 s after a
+            //skip the same button shows UNDO with a countdown. Only with a plan.
+            //REQ 2026-08-15-9: the same UNDO also takes back a pass written off by
+            //stepping a full width aside in the headland.
+            double undoLeft = plan.UndoSecondsLeft();
+            if (plan.HasSkipTarget() || undoLeft > 0)
+            {
+                GL.Disable(EnableCap.Texture2D);
+                string skipText;
+                if (undoLeft > 0)
+                {
+                    GL.Color4(0.98f, 0.80f, 0.25f, 0.95f);
+                    skipText = "UNDO " + Math.Ceiling(undoLeft).ToString("N0");
                 }
                 else
                 {
-                    font.DrawText(-40 + two3, 120, yt.onA.ToString());
+                    GL.Color4(0.92f, 0.92f, 0.92f, 0.85f);
+                    skipText = "SKIP";
                 }
+                //feedback 2026-07-20: nudged down so it clears the "U READY" state text above
+                DrawRoundedRectOutline(two3 - 48, 202, two3 + 64, 238, 8);
+                GL.Enable(EnableCap.Texture2D);
+                font.DrawText(-38 + two3, 208, skipText, 1.0);
             }
-            else
+        }
+
+        //last drive-direction instruction shown (for the change beep)
+        private int lastGuidedDriveDir;
+
+        //thin rounded-rectangle outline in HUD coordinates (x relative to center)
+        private static void DrawRoundedRectOutline(double l, double t, double r, double b, double rad)
+        {
+            GL.LineWidth(1.5f);
+            GL.Begin(PrimitiveType.LineLoop);
+            for (int c = 0; c < 4; c++)
             {
-                if (!yt.isYouTurnTriggered)
+                // corner centers, arcs swept clockwise starting top-left
+                double cx = c == 0 || c == 3 ? l + rad : r - rad;
+                double cy = c < 2 ? t + rad : b - rad;
+                double start = (c + 2) * glm.PIBy2;   // 180°,270°,0°,90°
+                for (int i = 0; i <= 4; i++)
                 {
-                    font.DrawText(-40 + two3, 120, DistPivotFt);
-                }
-                else
-                {
-                    font.DrawText(-40 + two3, 120, yt.onA.ToString());
+                    double a = start + i * (glm.PIBy2 / 4.0);
+                    GL.Vertex2(cx + Math.Cos(a) * rad, cy + Math.Sin(a) * rad);
                 }
             }
+            GL.End();
+        }
+
+        // ── REQ 2026-10-11-1: HUD button "set the turn offset from here" ──────────
+        // Autosteer off, within maxOffset of a turn line: the driver stands the pivot where
+        // the turn should reach and taps - the pivot's square distance from the nearest line
+        // becomes that line's offset. The caption above shows the offset currently set; for
+        // 10 s after a tap the button offers UNDO, like SKIP.
+        private int turnOffsetLine = -1;
+        private double turnOffsetDist;
+        private DateTime turnOffsetUndoUntil = DateTime.MinValue;
+        private DateTime turnOffsetFlashUntil = DateTime.MinValue;
+        private int turnOffsetUndoLine = -1;
+        private double turnOffsetUndoValue;
+
+        private const int turnOffsetBtnHalf = 30;   // 60 x 60 px
+
+        // centre in HUD coordinates (x relative to the screen centre, y from the top)
+        private int TurnOffsetBtnX { get { return oglMain.Width / 2 - 120; } }
+        private int TurnOffsetBtnY { get { return oglMain.Height / 2 - 40; } }
+
+        private double TurnOffsetUndoLeft()
+        {
+            return Math.Max(0, (turnOffsetUndoUntil - DateTime.Now).TotalSeconds);
+        }
+
+        /// <summary>Also refreshes which line is nearest and how far - one pass per frame.</summary>
+        private bool TurnOffsetBtnVisible()
+        {
+            turnOffsetLine = -1;
+            if (!isJobStarted || isBtnAutoSteerOn || tnl == null || !tnl.IsFeatureOn) return false;
+
+            int li = tnl.NearestLineSigned(pivotAxlePos.easting, pivotAxlePos.northing, out double d);
+            if (li >= 0 && Math.Abs(d) <= CTurnLimitLines.maxOffset)
+            {
+                turnOffsetLine = li;
+                turnOffsetDist = d;
+            }
+            return turnOffsetLine >= 0 || TurnOffsetUndoLeft() > 0;
+        }
+
+        private void DrawTurnOffsetBtn()
+        {
+            int cx = TurnOffsetBtnX, cy = TurnOffsetBtnY, h = turnOffsetBtnHalf;
+            double undoLeft = TurnOffsetUndoLeft();
+
+            GL.Disable(EnableCap.Texture2D);
+            if (DateTime.Now < turnOffsetFlashUntil) GL.Color4(0.25f, 0.95f, 0.35f, 0.95f);
+            else if (undoLeft > 0) GL.Color4(0.98f, 0.80f, 0.25f, 0.95f);
+            else GL.Color4(0.92f, 0.92f, 0.92f, 0.85f);
+            DrawRoundedRectOutline(cx - h, cy - h, cx + h, cy + h, 8);
+
+            // pictogram: the turn line (orange), the pivot (dot) and the gap between them
+            GL.LineWidth(3f);
+            GL.Color4(1.0f, 0.55f, 0.0f, 0.95f);
+            GL.Begin(PrimitiveType.Lines);
+            GL.Vertex2(cx - h + 13, cy - h + 12);
+            GL.Vertex2(cx - h + 13, cy + h - 12);
+            GL.End();
+
+            GL.LineWidth(2f);
+            GL.Color4(0.92f, 0.92f, 0.92f, 0.95f);
+            double al = cx - h + 19, ar = cx + h - 21;
+            GL.Begin(PrimitiveType.Lines);
+            GL.Vertex2(al, cy); GL.Vertex2(ar, cy);
+            GL.Vertex2(al, cy); GL.Vertex2(al + 6, cy - 5);
+            GL.Vertex2(al, cy); GL.Vertex2(al + 6, cy + 5);
+            GL.Vertex2(ar, cy); GL.Vertex2(ar - 6, cy - 5);
+            GL.Vertex2(ar, cy); GL.Vertex2(ar - 6, cy + 5);
+            GL.End();
+
+            GL.PointSize(10f);
+            GL.Begin(PrimitiveType.Points);
+            GL.Vertex2(cx + h - 13, cy);
+            GL.End();
+            GL.LineWidth(1f);
+
+            // caption: the offset currently SET for the nearest line, or the UNDO countdown
+            string txt;
+            if (undoLeft > 0)
+                txt = "UNDO " + Math.Ceiling(undoLeft).ToString("N0");
+            else if (turnOffsetLine >= 0)
+            {
+                double off = CTurnLimitLines.GetOffset(tnl.lines[turnOffsetLine]);
+                txt = (turnOffsetLine + 1) + ": "
+                    + (off == 0 ? "auto" : (off * 100).ToString("+0;-0") + " cm");
+            }
+            else txt = "";
+
+            const double sz = 0.8;
+            GL.Enable(EnableCap.Texture2D);
+            GL.Color4(0.96f, 0.96f, 0.96f, 0.95f);
+            font.DrawText(cx - txt.Length * 16 * sz / 2.0, cy - h - 24, txt, sz);
+        }
+
+        /// <summary>Tap on the HUD offset button (screen coordinates); true = it was ours.</summary>
+        public bool TurnOffsetBtnTapped(System.Drawing.Point screen)
+        {
+            if (!TurnOffsetBtnVisible()) return false;
+            int sx = oglMain.Width / 2 + TurnOffsetBtnX, sy = TurnOffsetBtnY;
+            int h = turnOffsetBtnHalf + 6;   // a little extra for a finger
+            if (Math.Abs(screen.X - sx) > h || Math.Abs(screen.Y - sy) > h) return false;
+
+            if (TurnOffsetUndoLeft() > 0)
+            {
+                if (turnOffsetUndoLine >= 0 && turnOffsetUndoLine < tnl.lines.Count)
+                    CTurnLimitLines.SetOffset(tnl.lines[turnOffsetUndoLine].offsets, turnOffsetUndoValue);
+                turnOffsetUndoUntil = DateTime.MinValue;
+                ApplyTurnOffsetChange();
+                return true;
+            }
+
+            if (turnOffsetLine < 0) return true;
+
+            var ln = tnl.lines[turnOffsetLine];
+            turnOffsetUndoLine = turnOffsetLine;
+            turnOffsetUndoValue = CTurnLimitLines.GetOffset(ln);
+
+            // the measured distance IS the offset; exactly 0 would mean "default", so a pivot
+            // standing right on the line is stored as 1 cm
+            double v = Math.Round(turnOffsetDist, 2);
+            if (v == 0) v = 0.01;
+            CTurnLimitLines.SetOffset(ln.offsets, v);
+            Log.EventWriter("Turn offset line " + (turnOffsetLine + 1) + " set from HUD: "
+                + v.ToString("0.00") + " m");
+
+            turnOffsetUndoUntil = DateTime.Now.AddSeconds(10);
+            turnOffsetFlashUntil = DateTime.Now.AddSeconds(0.6);
+            ApplyTurnOffsetChange();
+            return true;
+        }
+
+        private void ApplyTurnOffsetChange()
+        {
+            tnl.BuildEffectiveLines();
+            FileSaveTurnLines();
+            //a maneuver already built against the old limit is rebuilt (not one under way)
+            if (!yt.isYouTurnTriggered) yt.ResetCreatedYouTurn();
         }
 
         private void DrawSteerCircle()
@@ -1952,6 +2327,169 @@ namespace AgOpenGPS
             catch
             {
                 flagNumberPicked = 0;
+            }
+        }
+
+        //F50 (SIM 0729 t7): the tree rows. Deliberately the THINNEST line on the map and
+        //a muted green - a row is where the trees stand, not something that gets driven,
+        //so it must never compete with the guidance line.
+        private void DrawOrchardRows()
+        {
+            GL.LineWidth(1);
+            GL.Color4(0.35f, 0.62f, 0.35f, 0.75f);
+            for (int i = 0; i < orchRows.Count; i++)
+            {
+                var c = orchRows[i].curve;
+                if (c.Count < 2) continue;
+                GL.Begin(PrimitiveType.LineStrip);
+                for (int p = 0; p < c.Count; p++) GL.Vertex3(c[p].easting, c[p].northing, 0);
+                GL.End();
+            }
+        }
+
+        /// <summary>
+        /// F50 (2026-08-11): the marks dropped while a row is being recorded. Without them the
+        /// driver presses TREE and sees nothing happen. Brighter green than a saved tree, because
+        /// a mark is not a tree yet - it becomes one when the row is finished.
+        /// </summary>
+        private void DrawOrchardTreeMarks()
+        {
+            var marks = orchRec.treeMarks;
+            if (marks.Count == 0) return;
+
+            GL.Color3(0.35f, 0.95f, 0.35f);
+            GL.PointSize(10f);
+            GL.Begin(PrimitiveType.Points);
+            for (int i = 0; i < marks.Count; i++)
+                GL.Vertex3(marks[i].pos.easting, marks[i].pos.northing, 0);
+            GL.End();
+        }
+
+        //F50 (SIM 0730): trees that belong to the rows (mapped by driving, imported from KML).
+        //Each one is a dot plus a cross line across the row, three dot-widths long, so a tree
+        //cannot be confused with anything else on the map.
+        private void DrawOrchardTrees()
+        {
+            const double halfCross = 0.5;   // metres either side - about three dot widths
+
+            GL.Color3(0.85f, 0.6f, 0.2f);
+            GL.PointSize(6f);
+            GL.Begin(PrimitiveType.Points);
+            for (int i = 0; i < orchRows.Count; i++)
+                foreach (var t in orchRows[i].trees) GL.Vertex3(t.easting, t.northing, 0);
+            GL.End();
+
+            GL.LineWidth(2);
+            GL.Begin(PrimitiveType.Lines);
+            for (int i = 0; i < orchRows.Count; i++)
+            {
+                var d = orchRows[i].Dir();
+                double px = -d.northing * halfCross, py = d.easting * halfCross;   // across the row
+                foreach (var t in orchRows[i].trees)
+                {
+                    GL.Vertex3(t.easting - px, t.northing - py, 0);
+                    GL.Vertex3(t.easting + px, t.northing + py, 0);
+                }
+            }
+            GL.End();
+        }
+
+        //F50 planting: the planned seedling spots.
+        //SIM 0730: ONE colour for every tree, always. Whether a tree is in the ground is
+        //something the driver sees out of the window, and deciding it from the geometry is the
+        //kind of call that should stay with the driver (see CPlanting.Update) - a dot that
+        //changes colour on its own only invites trusting it. Worked ground is what the field
+        //marking is for.
+        private void DrawPlantSpots()
+        {
+            GL.PointSize(6f);
+            GL.Color3(0.85f, 0.7f, 0.25f);
+            GL.Begin(PrimitiveType.Points);
+            foreach (var s in planting.spots)
+            {
+                GL.Vertex3(s.pos.easting, s.pos.northing, 0);
+            }
+            GL.End();
+
+            //the planter drop point itself - what the distance readout is measured from
+            GL.PointSize(8f);
+            GL.Color3(1.0f, 0.35f, 0.9f);
+            GL.Begin(PrimitiveType.Points);
+            GL.Vertex3(planting.PlantPoint.easting, planting.PlantPoint.northing, 0);
+            GL.End();
+        }
+
+        //F50 (SIM 0729 t8): safety alert - the implement is wider than the inter-row allows
+        //once the row offset and the clearance on the far side are taken off it. Red, with how
+        //many metres are missing in the worst inter-row. Set by OrchardRebuildTracks, so it
+        //appears the moment the machine or a setting changes.
+        //SIM 0730: moved to the LEFT side of the HUD (it sat top centre, where it competed with
+        //the pass/track readouts).
+        private void DrawOrchardWarn()
+        {
+            //x = 0 is the middle of the HUD (GL.Ortho(-W/2 .. +W/2)), so this is 30 px in from the
+            //left edge; y is below the cross-track readout that lives in the top-left corner
+            GL.Color4(1.0f, 0.15f, 0.15f, 0.95f);
+            font.DrawText(-oglMain.Width / 2 + 30, 110, orchardWarn, 1.1);
+        }
+
+        // ─── TEMPORARY, DEBUG ONLY (2026-08-01) ──────────────────────────────────────────
+        // Signal light for the steer cap, so the state can be read off the screen while testing:
+        //   grey  - not capping (orchard off, autosteer off, or outside the limit polygon)
+        //   green - inside the polygon, cap armed, guidance is asking for less than the limit
+        //   red   - the cap is actually cutting, with the angle guidance wanted beside it
+        // Agreed as a debug aid to be removed once the behaviour is confirmed in the field:
+        // delete this method, the constant, and the call in oglMain_Paint.
+        private const bool OrchardDebugHud = true;
+
+        private void DrawOrchardLimitLamp()
+        {
+            int x = -oglMain.Width / 2 + 30;
+            int y = 140;
+
+            bool armed = isBtnAutoSteerOn && trk.IsActiveOrchardPass && OrchardLimitArmed;
+            bool cutting = armed && orchardClampSince != DateTime.MinValue;
+
+            if (cutting) GL.Color4(1.0f, 0.25f, 0.25f, 0.95f);
+            else if (armed) GL.Color4(0.25f, 0.95f, 0.35f, 0.95f);
+            else GL.Color4(0.55f, 0.55f, 0.55f, 0.8f);
+
+            GL.PointSize(16f);
+            GL.Begin(PrimitiveType.Points);
+            GL.Vertex3(x, y, 0);
+            GL.End();
+
+            string txt = cutting ? "LIMIT " + orchardClampPeakDeg.ToString("N1") + "\u00b0"
+                       : armed ? "limit" : "-";
+            font.DrawText(x + 18, y - 10, txt, 0.9);
+        }
+
+        //F50 orchard HUD (SIM 0730). Two readouts, both live whenever the orchard automatics
+        //are on - mulching wants to know where it is just as much as planting does:
+        //  metres to the next tree, measured from the IMPLEMENT (CPlanting.PlantPoint)
+        //  where the driver is: "5/6 - 21/56" = pass 5 of 6, inter-row 21 of 56 (no words, the
+        //  old planted/total counter said nothing once marking became a manual act)
+        private void DrawOrchardHud()
+        {
+            int rx = oglMain.Width / 4;
+
+            if (planting.HasTrees)
+            {
+                string dist = planting.DistToNext >= 0
+                    ? planting.DistToNext.ToString("N1") + " m"
+                    : "--";
+
+                //inside half a metre the tree is right at the implement
+                if (planting.DistToNext >= 0 && planting.DistToNext < 0.5) GL.Color4(0.25f, 0.97f, 0.35f, 0.95f);
+                else GL.Color4(0.60f, 0.90f, 0.95f, 0.92f);
+                font.DrawText(rx - 40, 82, dist, 1.5);
+            }
+
+            string where = OrchardPositionText();
+            if (where.Length > 0)
+            {
+                GL.Color4(0.92f, 0.92f, 0.92f, 0.85f);
+                font.DrawText(rx - 40, 130, where, 0.9);
             }
         }
 
@@ -2360,6 +2898,13 @@ namespace AgOpenGPS
 
             if (trk.gArr[trk.idx].nudgeDistance != 0)
                 offs = ((int)(trk.gArr[trk.idx].nudgeDistance * m2InchOrCm)).ToString() + unitsInCmNS;
+            //F50 2026-08-16: orchard derived passes don't use nudgeDistance any more (manual
+            //offset is baked into the track geometry on rebuild instead) - same readout spot,
+            //reading from the manual offset store. TestBench markup 2026-08-16 07:26.
+            else if (trk.gArr[trk.idx].isOrchardDerived
+                && orchOffsets.TryGetValue(trk.gArr[trk.idx].name, out double manualOff)
+                && Math.Abs(manualOff) > 0.001)
+                offs = (manualOff > 0 ? "+" : "") + ((int)(manualOff * m2InchOrCm)).ToString() + unitsInCmNS;
 
             string dire;
 
@@ -2425,6 +2970,14 @@ namespace AgOpenGPS
                 int hite = oglMain.Height - 30;
                 XyCoord menuShowHideCoord = new XyCoord(center, hite - 32);
                 ScreenTextures.MenuShowHide.Draw(menuShowHideCoord, menuShowHideCoord + sizeDelta);
+
+                //F01 map + parcels toggle, above the grid "x2" (blinks while downloading)
+                if (IsMapHudVisible && (!mapHudCapturing || (DateTime.Now.Millisecond / 250) % 2 == 0))
+                {
+                    XyCoord mapCoord = new XyCoord(center, hite - 72 - 50);
+                    (IsMapHudOn ? ScreenTextures.MapOn : ScreenTextures.MapOff)
+                        .Draw(mapCoord, mapCoord + sizeDelta);
+                }
 
                 center += 50;
                 font.DrawText(center - 56, hite - 72, "x" + gridToolSpacing.ToString(), 1);

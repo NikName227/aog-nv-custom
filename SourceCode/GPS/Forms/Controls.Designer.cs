@@ -1,4 +1,4 @@
-//Please, if you use this, share the improvements
+﻿//Please, if you use this, share the improvements
 
 using AgLibrary.Logging;
 using AgOpenGPS.Core.AgShare;
@@ -138,16 +138,23 @@ namespace AgOpenGPS
                 flp1.Controls[1].Visible = isBnd && !isEasyDriveMode;
 
                 flp1.Controls[2].Visible = true;
-                flp1.Controls[3].Visible = true;
 
-                //auto snap to pivot
-                flp1.Controls[4].Visible = tracksVisible > 0;
+                //F50 (SIM 0730): the orchard launcher moved OUT of this flyout into the Field
+                //tools menu (it defines the field, not an AB line), so every index below shifted
+                //down by one - this list is positional, it has to be renumbered with it.
+
+                //+AB and Build tracks (list) - always available, like stock
+                flp1.Controls[3].Visible = true;
+                flp1.Controls[4].Visible = true;
 
                 //off button
                 flp1.Controls[5].Visible = tracksVisible > 0;
 
-                //ref nudge
+                //auto snap to pivot
                 flp1.Controls[6].Visible = tracksVisible > 0;
+
+                //ref nudge
+                flp1.Controls[7].Visible = tracksVisible > 0;
 
                 for (int i = 0; i < flp1.Controls.Count; i++)
                 {
@@ -195,9 +202,28 @@ namespace AgOpenGPS
                 btnAutoSteer.Image = trk.isAutoSnapToPivot ? Properties.Resources.AutoSteerOffSnapToPivot : Properties.Resources.AutoSteerOff;
                 //if (yt.isYouTurnBtnOn) btnAutoYouTurn.PerformClick();
                 if (sounds.isSteerSoundOn) sounds.sndAutoSteerOff.Play();
+
+                //turn limit lines: dropping autosteer mid-turn aborts the turn for this pass;
+                //the youturn button stays armed so it can re-engage on the next pass.
+                if (tnl.IsFeatureOn && (yt.isYouTurnTriggered || yt.youTurnPhase == 10))
+                {
+                    yt.RestorePreTriggerState();
+                    yt.ResetYouTurn();
+                }
             }
             else
             {
+                //F50 (2026-08-01): in an orchard autosteer only runs on a real RTK fix. Without
+                //this the gate would be a revolving door - it drops autosteer when the fix goes,
+                //and the driver presses the button straight back on with no fix, which is exactly
+                //the state the gate exists to prevent. Refuse to arm instead.
+                if (OrchardSteerGateOn && pn.fixQuality != 4)
+                {
+                    Log.EventWriter("Orchard: autosteer refused, no RTK fix (quality " + pn.fixQuality + ")");
+                    TimedMessageBox(3000, gStr.gsOrchard, gStr.gsOrchNoFixNoSteer);
+                    return;
+                }
+
                 if (ct.isContourBtnOn | trk.idx > -1)
                 {
                     isBtnAutoSteerOn = true;
@@ -208,6 +234,12 @@ namespace AgOpenGPS
                     if (yt.isYouTurnBtnOn)
                     {
                         yt.ResetYouTurn();
+
+                        //REQ 2026-08-15-7: engaging autosteer off the pass asks for the way back
+                        //onto it - straight along the turn line, then the entry radius into the
+                        //row. Built on the next fix (the pass may have to be retargeted to the
+                        //plan first); nothing is built when it does not fit - the log says why.
+                        if (tnl.IsFeatureOn) yt.RequestLineApproach();
                     }
                 }
                 else
@@ -235,6 +267,77 @@ namespace AgOpenGPS
                 //new direction so reset where to put turn diagnostic
                 yt.ResetCreatedYouTurn();
 
+                //NV (field 2026-08-15): the plan is laid out on ONE working width. The plan
+                //file is per width and its signature is checked when the field opens - but
+                //only then. Change the implement with the field open (settings OK also drops
+                //autosteer and this button) and the plan in memory silently keeps the old
+                //raster. So the width is checked here, where the driver re-engages: mismatch
+                //means the plan no longer describes this machine and has to be made again.
+                //Orchard is exempt - its passes are derived and OrchardSyncPlan regenerates
+                //them by itself when they stop matching.
+                if (plan.HasPlan && !tool.isToolOrchard && plan.builtWidth > 0.01
+                    && Math.Abs(plan.builtWidth - (tool.width - tool.overlap)) > 0.01)
+                {
+                    string have = (tool.width - tool.overlap).ToString("N2");
+                    string want = plan.builtWidth.ToString("N2");
+                    TimedMessageBox(3500, "Turn Plan",
+                        "Plan is for " + want + " m, machine is " + have + " m - generate a new plan");
+                    Log.EventWriter("TurnPlan: width mismatch, plan " + want + " m vs machine "
+                        + have + " m - auto turn not engaged");
+                    return;
+                }
+
+                //REQ 2026-10-17-2: passes worked with auto turn off are in the coverage -
+                //the plan takes them in before it decides where to go next
+                if (plan.IsRuntimeOn) PlanSyncWithCoverage();
+
+                //NV follow plan: engaging auto turn switches guidance to the track
+                //the plan was built on, so the turns target the plan's passes and
+                //not whatever line happened to be active (test f05-3.2-01).
+                //F50 (2026-08-16): an orchard plan has NO plan.trackName - every entry carries
+                //its own pass name - so this never ran there and the first pass was not fixed.
+                //The orchard answer is the track of the first pass still to do.
+                string wantTrack = plan.trackName;
+                if (plan.IsRuntimeOn && string.IsNullOrEmpty(wantTrack) && tool.isToolOrchard)
+                {
+                    CPlanEntry firstToDo = plan.NextEntry();
+                    if (firstToDo != null) wantTrack = firstToDo.trackName;
+                }
+
+                if (plan.IsRuntimeOn && !string.IsNullOrEmpty(wantTrack)
+                    && (trk.idx < 0 || trk.gArr[trk.idx].name != wantTrack))
+                {
+                    //field 2026-07-28: the plan's track can be gone (deleted/renamed) -
+                    //engaging would leave the plan matching nothing and every turn
+                    //silently aborting, so say why and stay off instead
+                    int planTrackIdx = -1;
+                    for (int i = 0; i < trk.gArr.Count; i++)
+                    {
+                        if (trk.gArr[i].name == wantTrack) { planTrackIdx = i; break; }
+                    }
+
+                    if (planTrackIdx < 0)
+                    {
+                        TimedMessageBox(3000, "Turn Plan",
+                            "Plan track '" + wantTrack + "' not found - auto turn stays off");
+                        Log.EventWriter("TurnPlan: plan track '" + wantTrack
+                            + "' missing, auto turn not engaged");
+                        return;
+                    }
+
+                    if (isBtnAutoSteerOn)
+                    {
+                        btnAutoSteer.PerformClick();
+                        TimedMessageBox(2000, gStr.gsGuidanceStopped, "Track Changed");
+                    }
+                    trk.idx = planTrackIdx;
+                    ABLine.isABValid = false;
+                    curve.isCurveValid = false;
+                    guideLineCounter = 20;
+                    lblGuidanceLine.Visible = true;
+                    lblGuidanceLine.Text = trk.gArr[planTrackIdx].name;
+                }
+
                 if (trk.idx == -1) return;
 
                 yt.isYouTurnBtnOn = true;
@@ -258,12 +361,46 @@ namespace AgOpenGPS
 
                 //new direction so reset where to put turn diagnostic
                 yt.ResetCreatedYouTurn();
+
+                //REQ 2026-10-17-2: plan paused - re-pick the line from the vehicle at once
+                ABLine.isABValid = false;
+                curve.isCurveValid = false;
             }
         }
+        /// <summary>REQ 2026-10-17-2: catch the plan up with the coverage, and say so.</summary>
+        public void PlanSyncWithCoverage()
+        {
+            int marked = plan.SyncWithCoverage();
+            if (marked > 0)
+                TimedMessageBox(3000, "Turn Plan", string.Format(gStr.gsPlanSynced, marked));
+        }
+
         private void btnCycleLines_Click(object sender, EventArgs e)
         {
             trk.isAutoTrack = false;
             btnAutoTrack.Image = Resources.AutoTrackOff;
+
+            //F50 t10 (SIM 0730): in an orchard the whole path is one stop - "Orchard" then the
+            //hand-made lines - instead of 24 inter-row passes to click through
+            if (OrchardCycleTracks(1, out string orchName))
+            {
+                guideLineCounter = 20;
+                lblGuidanceLine.Visible = true;
+                lblGuidanceLine.Text = orchName ?? "";
+
+                if (isBtnAutoSteerOn)
+                {
+                    btnAutoSteer.PerformClick();
+                    TimedMessageBox(2000, gStr.gsGuidanceStopped, "Track Changed");
+                }
+                if (yt.isYouTurnBtnOn) btnAutoYouTurn.PerformClick();
+
+                lblNumCu.Text = trk.DisplayCounterText;
+                twoSecondCounter = 100;
+                ABLine.isABValid = false;
+                curve.isCurveValid = false;
+                return;
+            }
 
             if (trk.gArr.Count > 1)
             {
@@ -289,7 +426,7 @@ namespace AgOpenGPS
 
                 if (yt.isYouTurnBtnOn) btnAutoYouTurn.PerformClick();
 
-                lblNumCu.Text = (trk.idx + 1).ToString() + "/" + trk.gArr.Count.ToString();
+                lblNumCu.Text = trk.DisplayCounterText;   //F50 t10: orchard = one line
             }
 
             twoSecondCounter = 100;
@@ -308,6 +445,26 @@ namespace AgOpenGPS
 
             trk.isAutoTrack = false;
             btnAutoTrack.Image = Resources.AutoTrackOff;
+
+            //F50 t10 (SIM 0730): same single stop for the orchard, backwards
+            if (OrchardCycleTracks(-1, out string orchName))
+            {
+                guideLineCounter = 20;
+                lblGuidanceLine.Visible = true;
+                lblGuidanceLine.Text = orchName ?? "";
+
+                if (isBtnAutoSteerOn)
+                {
+                    btnAutoSteer.PerformClick();
+                    TimedMessageBox(2000, gStr.gsGuidanceStopped, "Track Changed");
+                }
+
+                lblNumCu.Text = trk.DisplayCounterText;
+                ABLine.isABValid = false;
+                curve.isCurveValid = false;
+                twoSecondCounter = 100;
+                return;
+            }
 
             if (trk.gArr.Count > 1)
             {
@@ -331,7 +488,7 @@ namespace AgOpenGPS
                     TimedMessageBox(2000, gStr.gsGuidanceStopped, "Track Changed");
                 }
 
-                lblNumCu.Text = (trk.idx + 1).ToString() + "/" + trk.gArr.Count.ToString();
+                lblNumCu.Text = trk.DisplayCounterText;   //F50 t10: orchard = one line
             }
 
             ABLine.isABValid = false;
@@ -461,6 +618,72 @@ namespace AgOpenGPS
             this.Activate();
         }
 
+        // Smart AB: enhanced AB/curve builder (new window). Works without a boundary too
+        // (free points), so unlike btnABDraw it does not require a boundary first.
+        private void btnSmartAB_Click(object sender, EventArgs e)
+        {
+            if (ct.isContourBtnOn) { if (ct.isContourBtnOn) btnContour.PerformClick(); }
+
+            if (flp1.Visible) flp1.Visible = false;
+
+            using (var form = new FormSmartAB(this))
+            {
+                form.ShowDialog(this);
+            }
+
+            PanelUpdateRightAndBottom();
+        }
+
+        // Orchard Planner (Feature 50): draw/import fixed tree rows, generate mid-inter-row guidance
+        // lines. Like Smart AB it works with free points, so it needs a field but not a boundary.
+        private void btnOrchard_Click(object sender, EventArgs e)
+        {
+            if (ct.isContourBtnOn) { if (ct.isContourBtnOn) btnContour.PerformClick(); }
+
+            if (flp1.Visible) flp1.Visible = false;
+
+            OpenOrchardPlanner();
+        }
+
+        /// <summary>
+        /// Planner and row recorder take turns. The planner is modal, so it cannot stay up while
+        /// a row is driven - it closes, this puts the small recorder on top of a fully usable
+        /// main screen, and when that closes the planner comes back with the new rows.
+        /// </summary>
+        public void OpenOrchardPlanner()
+        {
+            bool wantsRecorder;
+            double treeMin;
+
+            using (var form = new FormOrchardPlanner(this))
+            {
+                form.ShowDialog(this);
+                wantsRecorder = form.wantsRecorder;
+                treeMin = form.recorderTreeMin;
+            }
+
+            PanelUpdateRightAndBottom();
+            if (!wantsRecorder) return;
+
+            var rec = new FormOrchardRecord(this, treeMin, orchRows);
+            rec.FormClosed += (s2, e2) =>
+            {
+                // nothing to hand over any more: the recorder writes each row to Orchard.txt the
+                // moment it is finished, and the planner reads that file when it opens
+                orchRecWin = null;
+
+                // NOT straight from here: OpenOrchardPlanner goes modal, and a modal loop started
+                // inside FormClosed leaves this window on screen with the planner on top of it
+                // (bug 2026-08-11). Let the close finish first.
+                BeginInvoke((MethodInvoker)OpenOrchardPlanner);
+            };
+            orchRecWin = rec;
+
+            rec.Location = new System.Drawing.Point(
+                Math.Max(0, Left + Width - rec.Width - 24), Top + 96);
+            rec.Show(this);
+        }
+
         private void btnABDraw_Click(object sender, EventArgs e)
         {
             if (bnd.bndList.Count == 0)
@@ -501,6 +724,9 @@ namespace AgOpenGPS
         {
             headlandToolStripMenuItem.Enabled = (bnd.bndList.Count > 0);
             headlandBuildToolStripMenuItem.Enabled = (bnd.bndList.Count > 0);
+            //F50: orchard fields often have no boundary - the Turn window is still
+            //needed there (orchard plan lives in its PATH tab)
+            turnLinesToolStripMenuItem.Enabled = (bnd.bndList.Count > 0 || tool.isToolOrchard);
 
             tramLinesMenuField.Enabled = tramsMultiMenuField.Enabled = (trk.gArr.Count > 0 && trk.idx > -1);
         }
@@ -600,6 +826,12 @@ namespace AgOpenGPS
                 else if (result == DialogResult.Abort)
                 {
                     using (var form2 = new FormFieldIsoXml(this)) { form2.ShowDialog(this); }
+                }
+
+                if (isShapeImportRequested)
+                {
+                    isShapeImportRequested = false;
+                    using (var form2 = new FormFieldShapeImport(this)) { form2.ShowDialog(this); }
                 }
 
                 // ---- Only log "Opened" if a field was newly opened or changed ----
@@ -773,8 +1005,21 @@ namespace AgOpenGPS
                 try { FileSaveTracks(); }
                 catch (Exception ex) { Log.EventWriter($"CRITICAL: Tracks save failed: {ex}"); throw; }
 
+                try { FileSaveTurnLines(); }
+                catch (Exception ex) { Log.EventWriter($"WARNING: TurnLines save failed: {ex}"); }
+
+                //F50 planting: how much of the orchard is in the ground
+                try { planting.Save(GetFieldDir(true)); }
+                catch (Exception ex) { Log.EventWriter($"WARNING: Planting save failed: {ex}"); }
+
                 try { ExportFieldAs_KML(); }
                 catch (Exception ex) { Log.EventWriter($"WARNING: KML export failed: {ex}"); }
+
+                //F50 (SIM 0730): the orchard as its own file - boundary, headland, rows, trees.
+                //Written here so it is always in step with the field, and closing the program
+                //closes the field, which is the other moment it has to be fresh.
+                try { ExportOrchardAs_KML(); }
+                catch (Exception ex) { Log.EventWriter($"WARNING: Orchard KML export failed: {ex}"); }
 
                 //ExportFieldAs_ISOXMLv3(); NOTE: This is very very slow, commented out until we have a field exporter
 
@@ -915,6 +1160,48 @@ namespace AgOpenGPS
             PanelUpdateRightAndBottom();
             SetZoom();
         }
+        private void turnLinesToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (!isJobStarted) return;
+
+            //F50: orchard mode works without a boundary (plan comes from the rows)
+            if (!tool.isToolOrchard
+                && (bnd.bndList.Count == 0 || bnd.bndList[0].fenceLine.Count < 3))
+            {
+                TimedMessageBox(2000, gStr.gsNoBoundary, gStr.gsCreateABoundaryFirst);
+                return;
+            }
+
+            bool openCalib;
+            using (var form = new FormTurnLine(this))
+            {
+                form.ShowDialog(this);
+                openCalib = form.OpenCalibRequested;
+            }
+
+            //REQ 2026-11-16-1: calibration runs in its own small window that leaves the navigation
+            //usable; when it closes, the Turn window comes back
+            if (openCalib)
+            {
+                var cal = new FormTurnCalib(this);
+                cal.FormClosed += (s2, e2) =>
+                {
+                    cal.Dispose();
+                    BeginInvoke((Action)(() => turnLinesToolStripMenuItem_Click(sender, e)));
+                };
+                cal.Show(this);
+                return;
+            }
+
+            //automatic = make sure the auto youturn button matches the wish
+            if (tnl.isTurnActive && tnl.isAutomatic && !yt.isYouTurnBtnOn && trk.idx > -1)
+            {
+                btnAutoYouTurn.PerformClick();
+            }
+
+            PanelUpdateRightAndBottom();
+        }
+
         private void boundariesToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (!isJobStarted) return;
@@ -932,7 +1219,15 @@ namespace AgOpenGPS
                 }
                 else if (result == DialogResult.Yes)
                 {
-                    new FormMap(this).Show(this);
+                    if (isGeoportalBoundaryRequested)
+                    {
+                        isGeoportalBoundaryRequested = false;
+                        new FormGeoportalBoundary(this).Show(this);
+                    }
+                    else
+                    {
+                        new FormMap(this).Show(this);
+                    }
                 }
             }
 
@@ -1326,16 +1621,80 @@ namespace AgOpenGPS
 
         private void btnSnapToPivot_Click(object sender, EventArgs e)
         {
+            //F50 2026-08-16: a long press (see MouseDown/MouseUp below) already handled this
+            //click as an orchard row-offset reset - skip the short-press action so it does not
+            //ALSO fire right after.
+            if (orchardResetHoldFired) { orchardResetHoldFired = false; return; }
+
+            if (tool.isToolOrchard)
+            {
+                //short press in orchard mode: force an immediate re-check of the nearest pass,
+                //bypassing OrchardSwitchHysteresis - the fixed orchard geometry sometimes does
+                //not trigger the expected line on its own (driver not far enough into the turn
+                //yet) and waiting for the hysteresis to give way is the complaint this answers.
+                OrchardPickNearestPass(true);
+                return;
+            }
             trk.SnapToPivot();
+        }
+
+        /// <summary>
+        /// NV custom F50 (2026-08-16): btnSnapToPivot repurposed in orchard mode - short press
+        /// forces the nearest-pass re-check above, long press (5s) resets the whole active row's
+        /// manual offset (TestBench markup 2026-08-16 05:55, marker 1). A plain Button.Click
+        /// cannot tell a tap from a hold, so this times the press with a one-shot Timer; both are
+        /// untouched outside orchard mode (stock SnapToPivot Click handler above).
+        /// </summary>
+        private System.Windows.Forms.Timer orchardResetHoldTimer;
+        private bool orchardResetHoldFired;
+
+        private void btnSnapToPivot_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (!tool.isToolOrchard) return;
+
+            orchardResetHoldFired = false;
+            if (orchardResetHoldTimer == null)
+            {
+                orchardResetHoldTimer = new System.Windows.Forms.Timer { Interval = 5000 };
+                orchardResetHoldTimer.Tick += (s, ev) =>
+                {
+                    orchardResetHoldTimer.Stop();
+                    orchardResetHoldFired = true;
+                    OrchardResetActiveRowOffset();
+                };
+            }
+            orchardResetHoldTimer.Start();
+        }
+
+        private void btnSnapToPivot_MouseUp(object sender, MouseEventArgs e)
+        {
+            orchardResetHoldTimer?.Stop();
         }
 
         private void btnAdjRight_Click(object sender, EventArgs e)
         {
+            //F50 2026-08-16: in orchard mode these two buttons are repurposed as the manual row
+            //offset HUD (TestBench markup 2026-08-16) instead of the stock track nudge (blocked
+            //for orchard tracks anyway, CTrack.IsFixedTrack). "+clearance" always means away from
+            //the tree line the active pass hugs - which PHYSICAL button that is depends on which
+            //side the tool is mounted: tool right -> left button moves away, tool left -> mirrored.
+            if (tool.isToolOrchard)
+            {
+                double inc = Properties.ToolSettings.Default.setAS_snapDistance * 0.01;
+                OrchardApplyOffsetStep(tool.offset < 0 ? inc : -inc);
+                return;
+            }
             trk.NudgeTrack(Properties.ToolSettings.Default.setAS_snapDistance * 0.01);
         }
 
         private void btnAdjLeft_Click(object sender, EventArgs e)
         {
+            if (tool.isToolOrchard)
+            {
+                double inc = Properties.ToolSettings.Default.setAS_snapDistance * 0.01;
+                OrchardApplyOffsetStep(tool.offset < 0 ? -inc : inc);
+                return;
+            }
             trk.NudgeTrack(-Properties.ToolSettings.Default.setAS_snapDistance * 0.01);
         }
 
@@ -2032,55 +2391,7 @@ namespace AgOpenGPS
 
                     if (result == DialogResult.OK)
                     {
-                        //FileCreateElevation();
-
-                        if (tool.isSectionsNotZones)
-                        {
-                            //Update the button colors and text
-                            AllSectionsAndButtonsToState(btnStates.Off);
-
-                            //enable disable manual buttons
-                            LineUpIndividualSectionBtns();
-                        }
-                        else
-                        {
-                            AllZonesAndButtonsToState(btnStates.Off);
-                            LineUpAllZoneButtons();
-                        }
-
-                        //turn manual button off
-                        manualBtnState = btnStates.Off;
-                        btnSectionMasterManual.Image = Properties.Resources.ManualOff;
-
-                        //turn auto button off
-                        autoBtnState = btnStates.Off;
-                        btnSectionMasterAuto.Image = Properties.Resources.SectionMasterOff;
-
-
-                        //clear out the contour Lists
-                        ct.StopContourLine();
-                        ct.ResetContour();
-                        fd.workedAreaTotal = 0;
-                        fd.workedAreaTotalUser = 0;
-                        fd.distanceUser = 0;
-
-                        //clear the section lists
-                        for (int j = 0; j < triStrip.Count; j++)
-                        {
-                            //clean out the lists
-                            triStrip[j].patchList?.Clear();
-                            triStrip[j].triangleList?.Clear();
-                        }
-                        patchSaveList?.Clear();
-
-                        //delete all worked Lanes too
-                        foreach (CTrk TrackItem in trk.gArr)
-                        {
-                            TrackItem.workedTracks.Clear();
-                        }
-
-                        FileCreateContour();
-                        FileCreateSections();
+                        DeleteAppliedArea();
 
                         Log.EventWriter("All Section Mapping Deleted");
                     }
@@ -2095,6 +2406,67 @@ namespace AgOpenGPS
                 }
             }
         }
+
+        /// <summary>
+        /// Wipe every painted section off the field - the body behind "Delete applied area".
+        /// F50 (2026-08-11): the orchard recorder needs the same clean slate for every row, so
+        /// this lives on its own instead of inside the menu handler.
+        /// </summary>
+        public void DeleteAppliedArea()
+        {
+            //FileCreateElevation();
+
+            if (tool.isSectionsNotZones)
+            {
+                //Update the button colors and text
+                AllSectionsAndButtonsToState(btnStates.Off);
+
+                //enable disable manual buttons
+                LineUpIndividualSectionBtns();
+            }
+            else
+            {
+                AllZonesAndButtonsToState(btnStates.Off);
+                LineUpAllZoneButtons();
+            }
+
+            //turn manual button off
+            manualBtnState = btnStates.Off;
+            btnSectionMasterManual.Image = Properties.Resources.ManualOff;
+
+            //turn auto button off
+            autoBtnState = btnStates.Off;
+            btnSectionMasterAuto.Image = Properties.Resources.SectionMasterOff;
+
+
+            //clear out the contour Lists
+            ct.StopContourLine();
+            ct.ResetContour();
+            fd.workedAreaTotal = 0;
+            fd.workedAreaTotalUser = 0;
+            fd.distanceUser = 0;
+
+            //clear the section lists
+            for (int j = 0; j < triStrip.Count; j++)
+            {
+                //clean out the lists
+                triStrip[j].patchList?.Clear();
+                triStrip[j].triangleList?.Clear();
+            }
+            patchSaveList?.Clear();
+
+            //delete all worked Lanes too
+            foreach (CTrk TrackItem in trk.gArr)
+            {
+                TrackItem.workedTracks.Clear();
+            }
+
+            FileCreateContour();
+            FileCreateSections();
+
+            Log.EventWriter("All Section Mapping Deleted");
+        }
+
         private void headingChartToolStripMenuItem_Click(object sender, EventArgs e)
         {
             //check if window already exists
@@ -2155,6 +2527,13 @@ namespace AgOpenGPS
         private void offsetFixToolStrip_Click(object sender, EventArgs e)
         {
             using (var form = new FormShiftPos(this))
+            {
+                form.ShowDialog(this);
+            }
+        }
+        private void mapAppToolStripMenu_Click(object sender, EventArgs e)
+        {
+            using (var form = new FormMapApp(this))
             {
                 form.ShowDialog(this);
             }
@@ -2299,7 +2678,7 @@ namespace AgOpenGPS
         double lastSimGuidanceAngle = 0;
         private void timerSim_Tick(object sender, EventArgs e)
         {
-            if (recPath.isDrivingRecordedPath || isBtnAutoSteerOn && (guidanceLineDistanceOff != 32000))
+            if (recPath.isDrivingRecordedPath || turnCal.IsBusy || isBtnAutoSteerOn && (guidanceLineDistanceOff != 32000) && !yt.KSteerHold)
             {
                 if (vehicle.isInDeadZone)
                 {
@@ -2307,7 +2686,8 @@ namespace AgOpenGPS
                 }
                 else
                 {
-                    lastSimGuidanceAngle = (double)guidanceLineSteerAngle * 0.01 * 0.9;
+                    //REQ 2026-11-16-1: the wheels get the whole angle (was x 0.9)
+                    lastSimGuidanceAngle = (double)guidanceLineSteerAngle * 0.01;
                     sim.DoSimTick(lastSimGuidanceAngle);
                 }
             }

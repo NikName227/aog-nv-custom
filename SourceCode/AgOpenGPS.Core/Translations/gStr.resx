@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -915,6 +915,18 @@ The order you push them will be the order they appear on the menu from bottom up
   <data name="gsPasses" xml:space="preserve">
     <value>Passes</value>
   </data>
+  <data name="gsManualZone" xml:space="preserve">
+    <value>Manual zone - drive the dashed pass to resume</value>
+  </data>
+  <data name="gsDriveForward" xml:space="preserve">
+    <value>DRIVE FORWARD</value>
+  </data>
+  <data name="gsDriveReverse" xml:space="preserve">
+    <value>DRIVE REVERSE</value>
+  </data>
+  <data name="gsSelectLineFirst" xml:space="preserve">
+    <value>Select the reference AB line</value>
+  </data>
   <data name="gsPastEndOfCurve" xml:space="preserve">
     <value>Past End Of Curve</value>
   </data>
@@ -1604,5 +1616,854 @@ USE AT OWN RISK.</value>
   </data>
   <data name="v_AboutIntro" xml:space="preserve">
     <value>https://www.youtube.com/watch?v=iN2cZ8avHag</value>
+  </data>
+  <data name="gsBoundaryFromGeoportal" xml:space="preserve">
+    <value>Boundary from Geoportal</value>
+  </data>
+  <data name="gsCadastralParcels" xml:space="preserve">
+    <value>Cadastral parcels</value>
+  </data>
+  <data name="gsRefreshParcels" xml:space="preserve">
+    <value>Refresh parcels</value>
+  </data>
+  <data name="gsGoToPosition" xml:space="preserve">
+    <value>Go to position</value>
+  </data>
+  <data name="gsMarkParcel" xml:space="preserve">
+    <value>Mark parcel</value>
+  </data>
+  <data name="gsClearSelection" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="gsLoadingParcels" xml:space="preserve">
+    <value>Loading parcels…</value>
+  </data>
+  <data name="gsParcels" xml:space="preserve">
+    <value>parcels</value>
+  </data>
+  <data name="gsParcelsHidden" xml:space="preserve">
+    <value>Parcels hidden.</value>
+  </data>
+  <data name="gsNoParcelCache" xml:space="preserve">
+    <value>No saved parcels - load them in Map App first.</value>
+  </data>
+  <data name="gsParcelsError" xml:space="preserve">
+    <value>Parcels error</value>
+  </data>
+  <data name="gsBackgroundMap" xml:space="preserve">
+    <value>Background Map</value>
+  </data>
+  <data name="gsMapSource" xml:space="preserve">
+    <value>Map source</value>
+  </data>
+  <data name="gsMapSourceDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="gsCustomWmsDgu" xml:space="preserve">
+    <value>Custom WMS (DGU)</value>
+  </data>
+  <data name="gsWmsUrl" xml:space="preserve">
+    <value>WMS URL:</value>
+  </data>
+  <data name="gsParcel" xml:space="preserve">
+    <value>Parcel</value>
+  </data>
+  <data name="gsParcelWfsUrl" xml:space="preserve">
+    <value>Parcel WFS URL:</value>
+  </data>
+  <data name="gsApplyAndClose" xml:space="preserve">
+    <value>Apply and Close</value>
+  </data>
+  <data name="gsUpdatingBackground" xml:space="preserve">
+    <value>Updating background…</value>
+  </data>
+  <data name="gsLoadingImagery" xml:space="preserve">
+    <value>Loading imagery…</value>
+  </data>
+  <data name="gsBackgroundRemoved" xml:space="preserve">
+    <value>Background removed.</value>
+  </data>
+  <data name="gsBackgroundSet" xml:space="preserve">
+    <value>Background set.</value>
+  </data>
+  <data name="gsResolution" xml:space="preserve">
+    <value>Resolution:</value>
+  </data>
+  <data name="gsLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="gsHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="gsResolutionNeedsBoundary" xml:space="preserve">
+    <value>Make a field boundary for a higher resolution background.</value>
+  </data>
+  <data name="gsMapCaptureFailed" xml:space="preserve">
+    <value>Download failed - previous background kept.</value>
+  </data>
+  <data name="gsAreaTooLarge" xml:space="preserve">
+    <value>Area too large — zoom in, then toggle again.</value>
+  </data>
+  <data name="gsOpenFieldFirst" xml:space="preserve">
+    <value>Open a field first to use a background map.</value>
+  </data>
+  <data name="gsMakeBoundary" xml:space="preserve">
+    <value>Make boundary</value>
+  </data>
+  <data name="gsSaveBoundary" xml:space="preserve">
+    <value>Save boundary</value>
+  </data>
+  <data name="gsSelectParcelsFirst" xml:space="preserve">
+    <value>Select parcels first.</value>
+  </data>
+  <data name="gsBoundaryReady" xml:space="preserve">
+    <value>Boundary ready — Save to apply.</value>
+  </data>
+  <data name="gsBoundarySaved" xml:space="preserve">
+    <value>Boundary saved.</value>
+  </data>
+  <data name="gsApplyBoundaryQ" xml:space="preserve">
+    <value>Apply boundary to this field?</value>
+  </data>
+  <data name="gsReplaceOuterOpt" xml:space="preserve">
+    <value>Yes = Replace the outer boundary</value>
+  </data>
+  <data name="gsNewFieldOpt" xml:space="preserve">
+    <value>No = Create a new field from the boundary</value>
+  </data>
+  <data name="gsStartFixOutsideWarning" xml:space="preserve">
+    <value>The start point is outside the boundary. Creating a new field is recommended.</value>
+  </data>
+  <data name="gsAddBridge" xml:space="preserve">
+    <value>Add bridge</value>
+  </data>
+  <data name="gsBridgeClickFirst" xml:space="preserve">
+    <value>Click the first bridge point.</value>
+  </data>
+  <data name="gsBridgeClickSecond" xml:space="preserve">
+    <value>Click the second bridge point.</value>
+  </data>
+  <data name="gsBridgeAdded" xml:space="preserve">
+    <value>Bridge added.</value>
+  </data>
+  <data name="gsMarkPoint" xml:space="preserve">
+    <value>Mark point</value>
+  </data>
+  <data name="gsMovePoint" xml:space="preserve">
+    <value>Move point</value>
+  </data>
+  <data name="gsFine" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="gsCoarse" xml:space="preserve">
+    <value>Coarse</value>
+  </data>
+  <data name="gsStep" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="gsAddPoint" xml:space="preserve">
+    <value>Add point</value>
+  </data>
+  <data name="gsDeletePoint" xml:space="preserve">
+    <value>Delete point</value>
+  </data>
+  <data name="gsUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="gsEditBoundary" xml:space="preserve">
+    <value>Edit boundary</value>
+  </data>
+  <data name="gsAddObstacle" xml:space="preserve">
+    <value>Add obstacle</value>
+  </data>
+  <data name="gsDeleteObstacle" xml:space="preserve">
+    <value>Delete obstacle</value>
+  </data>
+  <data name="gsObstacleNeedsBoundary" xml:space="preserve">
+    <value>Create or load a boundary first.</value>
+  </data>
+  <data name="gsObstacleOutside" xml:space="preserve">
+    <value>Obstacle must be inside the boundary and not overlap others.</value>
+  </data>
+  <data name="gsRadius" xml:space="preserve">
+    <value>Radius</value>
+  </data>
+  <data name="gsAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="gsMake" xml:space="preserve">
+    <value>Make</value>
+  </data>
+  <data name="gsSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="gsObstacle" xml:space="preserve">
+    <value>Obstacle</value>
+  </data>
+  <data name="gsBoundaryGroup" xml:space="preserve">
+    <value>Boundary</value>
+  </data>
+  <data name="gsSmartAB" xml:space="preserve">
+    <value>Smart AB</value>
+  </data>
+  <data name="gsActiveOperation" xml:space="preserve">
+    <value>Active operation</value>
+  </data>
+  <data name="gsEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="gsCurveByBoundary" xml:space="preserve">
+    <value>Curve by Boundary</value>
+  </data>
+  <data name="gsCheckOutline" xml:space="preserve">
+    <value>Check boundary outline</value>
+  </data>
+  <data name="gsMeasure" xml:space="preserve">
+    <value>Measure</value>
+  </data>
+  <data name="gsSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="gsPointOnBoundary" xml:space="preserve">
+    <value>point on boundary</value>
+  </data>
+  <data name="gsFreePoint" xml:space="preserve">
+    <value>free point</value>
+  </data>
+  <data name="gsTurnLimitLines" xml:space="preserve">
+    <value>Turn Lines</value>
+  </data>
+  <data name="gsActivateTurn" xml:space="preserve">
+    <value>Activate turn</value>
+  </data>
+  <data name="gsAutomaticTurn" xml:space="preserve">
+    <value>Automatic turn</value>
+  </data>
+  <data name="gsTurnAfterStop" xml:space="preserve">
+    <value>Turn after stop</value>
+  </data>
+  <data name="gsAddLine" xml:space="preserve">
+    <value>Add line</value>
+  </data>
+  <data name="gsDeleteLine" xml:space="preserve">
+    <value>Delete line</value>
+  </data>
+  <data name="gsKTurnPrimary" xml:space="preserve">
+    <value>K-turn primary</value>
+  </data>
+  <data name="gsCombinedUK" xml:space="preserve">
+    <value>Combined U/K</value>
+  </data>
+  <data name="gsTurnRadiusInfo" xml:space="preserve">
+    <value>Turn radius</value>
+  </data>
+  <data name="gsParameters" xml:space="preserve">
+    <value>Parameters</value>
+  </data>
+  <data name="gsMapView" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="gsTurnStyleK" xml:space="preserve">
+    <value>K-turn</value>
+  </data>
+  <data name="gsTurnStyleU" xml:space="preserve">
+    <value>U-turn</value>
+  </data>
+  <data name="gsTurnStyleRS" xml:space="preserve">
+    <value>RS (soon)</value>
+  </data>
+  <data name="gsExitRadius" xml:space="preserve">
+    <value>Exit radius</value>
+  </data>
+  <data name="gsEntryRadius" xml:space="preserve">
+    <value>Entry radius</value>
+  </data>
+  <data name="gsEntryStartDist" xml:space="preserve">
+    <value>Entry start (m before line)</value>
+  </data>
+  <data name="gsEntryAngle" xml:space="preserve">
+    <value>Entry angle (deg)</value>
+  </data>
+  <data name="gsTransitionRadius" xml:space="preserve">
+    <value>Transition radius</value>
+  </data>
+  <data name="gsMinTurnRadius" xml:space="preserve">
+    <value>Min radius</value>
+  </data>
+  <data name="gsBorderLineSecondPoint" xml:space="preserve">
+    <value>Tap the second point</value>
+  </data>
+  <data name="gsTurnLinesUnsaved" xml:space="preserve">
+    <value>The turn lines have changed. Save them?</value>
+  </data>
+  <data name="gsZoneOrderRead" xml:space="preserve">
+    <value>Zone:</value>
+  </data>
+  <data name="gsTriggerTolerance" xml:space="preserve">
+    <value>Trigger tolerance (m)</value>
+  </data>
+  <data name="gsTriggerTolBefore" xml:space="preserve">
+    <value>Trigger tol. before (m)</value>
+  </data>
+  <data name="gsTriggerTolAfter" xml:space="preserve">
+    <value>Trigger tol. after (m)</value>
+  </data>
+  <data name="gsBndOffsetExtra" xml:space="preserve">
+    <value>Extra boundary offset (m)</value>
+  </data>
+  <data name="gsOvershootDist" xml:space="preserve">
+    <value>Overshoot distance (m)</value>
+  </data>
+  <data name="gsUTurnFits" xml:space="preserve">
+    <value>U-turn fits</value>
+  </data>
+  <data name="gsKTurnOnly" xml:space="preserve">
+    <value>K-turn only</value>
+  </data>
+  <data name="gsTurnLinesSaved" xml:space="preserve">
+    <value>Turn lines saved</value>
+  </data>
+  <data name="gsTurnLineHint" xml:space="preserve">
+    <value>Line = how far the wheels may go while turning (road allowed)</value>
+  </data>
+  <data name="gsRowByRow" xml:space="preserve">
+    <value>Row by row</value>
+  </data>
+  <data name="gsZonesSkip" xml:space="preserve">
+    <value>Zones (skip)</value>
+  </data>
+  <data name="gsContour" xml:space="preserve">
+    <value>Contour</value>
+  </data>
+  <data name="gsGeneratePlan" xml:space="preserve">
+    <value>Generate plan</value>
+  </data>
+  <data name="gsPlanExists" xml:space="preserve">
+    <value>Pass plan exists</value>
+  </data>
+  <data name="gsFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="gsSmartCurve" xml:space="preserve">
+    <value>Smart Curve</value>
+  </data>
+  <data name="gsAllowedDev" xml:space="preserve">
+    <value>Allowed deviation from boundary</value>
+  </data>
+  <data name="gsManualPasses" xml:space="preserve">
+    <value>Manual passes</value>
+  </data>
+  <data name="gsFollowPlan" xml:space="preserve">
+    <value>Follow plan</value>
+  </data>
+  <data name="gsZoneWidth" xml:space="preserve">
+    <value>Zone width</value>
+  </data>
+  <data name="gsPassesPerZone" xml:space="preserve">
+    <value>passes per zone</value>
+  </data>
+  <data name="gsNoPlanHint" xml:space="preserve">
+    <value>Needs a boundary and an active AB line or curve</value>
+  </data>
+  <data name="gsInsideHeadland" xml:space="preserve">
+    <value>Inside headland</value>
+  </data>
+  <data name="gsAddPath" xml:space="preserve">
+    <value>Add path</value>
+  </data>
+  <data name="gsDeletePath" xml:space="preserve">
+    <value>Delete path</value>
+  </data>
+  <data name="gsBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="gsResetPath" xml:space="preserve">
+    <value>Reset path</value>
+  </data>
+  <data name="gsResetPathConfirm" xml:space="preserve">
+    <value>Reset the worked passes of this plan? The plan geometry stays.</value>
+  </data>
+  <data name="gsDefineTurnBounds" xml:space="preserve">
+    <value>Define the turn boundaries first (Map view: two turn lines + field boundary)</value>
+  </data>
+  <data name="gsOrchard" xml:space="preserve">
+    <value>Orchard</value>
+  </data>
+  <data name="gsOrchardPlanner" xml:space="preserve">
+    <value>Orchard Planner</value>
+  </data>
+  <data name="gsNewOrchardPlanting" xml:space="preserve">
+    <value>New orchard (planting)</value>
+  </data>
+  <data name="gsNewOrchardPlantingLayoutCaps" xml:space="preserve">
+    <value>NEW ORCHARD - planting layout</value>
+  </data>
+  <data name="gsOrchardPlan" xml:space="preserve">
+    <value>Orchard plan</value>
+  </data>
+  <data name="gsOrchardModePlanInfo" xml:space="preserve">
+    <value>Orchard mode: plan = rows + tool settings</value>
+  </data>
+  <data name="gsFixedOrchardRowNoNudge" xml:space="preserve">
+    <value>Fixed orchard row - no nudge</value>
+  </data>
+  <data name="gsOrchPathMode" xml:space="preserve">
+    <value>Path mode</value>
+  </data>
+  <data name="gsOrchPathOnePass" xml:space="preserve">
+    <value>One pass (center of inter-row)</value>
+  </data>
+  <data name="gsOrchPathMultiPass" xml:space="preserve">
+    <value>Multi pass (per inter-row)</value>
+  </data>
+  <data name="gsOrchPathOnRow" xml:space="preserve">
+    <value>On row (planting)</value>
+  </data>
+  <data name="gsOrchWorkMode" xml:space="preserve">
+    <value>Working mode</value>
+  </data>
+  <data name="gsOrchWorkCenter" xml:space="preserve">
+    <value>Center</value>
+  </data>
+  <data name="gsOrchWorkLeft" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="gsOrchWorkRight" xml:space="preserve">
+    <value>Right</value>
+  </data>
+<data name="gsOrchTreeWidth" xml:space="preserve">
+    <value>Safe tree width (m)</value>
+  </data>
+  <data name="gsOrchMaxSteerAngle" xml:space="preserve">
+    <value>Max steer angle in row (deg)</value>
+  </data>
+  <data name="gsOrchMaxSteerAngleOff" xml:space="preserve">
+    <value>0 = off</value>
+  </data>
+  <data name="gsOrchSteerLimitBtn" xml:space="preserve">
+    <value>Limit zone&#13;&#10;steering</value>
+  </data>
+  <data name="gsOrchSteerLimit" xml:space="preserve">
+    <value>Steer limit</value>
+  </data>
+  <data name="gsOrchLimitMinPoints" xml:space="preserve">
+    <value>A steer limit needs at least 4 points</value>
+  </data>
+  <data name="gsOrchLimitNoField" xml:space="preserve">
+    <value>No field boundary or rows to size the limit from</value>
+  </data>
+  <data name="gsOrchNoFixSteerOff" xml:space="preserve">
+    <value>AutoSteer OFF - no RTK fix</value>
+  </data>
+  <data name="gsOrchNoFixNoSteer" xml:space="preserve">
+    <value>AutoSteer needs an RTK fix in the orchard</value>
+  </data>
+<data name="gsOrchCenterFirst" xml:space="preserve">
+    <value>Center pass first (odd pass count)</value>
+  </data>
+<data name="gsOrchPlanterBehind" xml:space="preserve">
+    <value>Planter behind rear axle (m)</value>
+  </data>
+  <data name="gsOrchName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="gsOrchLegend" xml:space="preserve">
+    <value>Legend</value>
+  </data>
+  <data name="gsOrchLegRow" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="gsOrchLegMid" xml:space="preserve">
+    <value>Mid-line</value>
+  </data>
+  <data name="gsOrchLegTree" xml:space="preserve">
+    <value>Tree</value>
+  </data>
+  <data name="gsOrchFine" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="gsOrchCoarse" xml:space="preserve">
+    <value>Coarse</value>
+  </data>
+  <data name="gsOrchMeasure" xml:space="preserve">
+    <value>Measure</value>
+  </data>
+  <data name="gsOrchAddPoint" xml:space="preserve">
+    <value>Add point</value>
+  </data>
+  <data name="gsOrchDeletePoint" xml:space="preserve">
+    <value>Delete point</value>
+  </data>
+  <data name="gsOrchImportKml" xml:space="preserve">
+    <value>Import KML</value>
+  </data>
+  <data name="gsOrchRecordRow" xml:space="preserve">
+    <value>Record row</value>
+  </data>
+  <data name="gsOrchRecordStop" xml:space="preserve">
+    <value>STOP rec</value>
+  </data>
+  <data name="gsOrchNewRow" xml:space="preserve">
+    <value>New row</value>
+  </data>
+  <data name="gsOrchEditRow" xml:space="preserve">
+    <value>Edit row</value>
+  </data>
+  <data name="gsOrchDelRow" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="gsOrchGenRowSpace" xml:space="preserve">
+    <value>Row spacing (m)</value>
+  </data>
+  <data name="gsOrchGenTreeSpace" xml:space="preserve">
+    <value>Tree spacing (m)</value>
+  </data>
+  <data name="gsOrchGenHeadland" xml:space="preserve">
+    <value>Headland - row end (m)</value>
+  </data>
+  <data name="gsOrchGenSetback" xml:space="preserve">
+    <value>Tree to boundary (m)</value>
+  </data>
+  <data name="gsOrchGenStagger" xml:space="preserve">
+    <value>Stagger rows (half tree spacing)</value>
+  </data>
+  <data name="gsOrchGenLine" xml:space="preserve">
+    <value>1 - Draw line</value>
+  </data>
+  <data name="gsOrchGenerate" xml:space="preserve">
+    <value>2 - Generate</value>
+  </data>
+  <data name="gsOrchClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="gsOrchPathTwoPass" xml:space="preserve">
+    <value>Two passes (beside the trees)</value>
+  </data>
+  <data name="gsOrchImplementSide" xml:space="preserve">
+    <value>Implement side</value>
+  </data>
+  <data name="gsOrchFilterCap" xml:space="preserve">
+    <value>Filter row</value>
+  </data>
+  <data name="gsOrchThin" xml:space="preserve">
+    <value>Thin (m)</value>
+  </data>
+  <data name="gsOrchSmoothLbl" xml:space="preserve">
+    <value>Smooth</value>
+  </data>
+  <data name="gsOrchFilterApply" xml:space="preserve">
+    <value>Apply filter</value>
+  </data>
+  <data name="gsOrchPassCount" xml:space="preserve">
+    <value>Passes per inter-row (0 = auto)</value>
+  </data>
+  <data name="gsOrchPassCountMin" xml:space="preserve">
+    <value>passes >= 3</value>
+  </data>
+  <data name="gsOrchTree" xml:space="preserve">
+    <value>Tree</value>
+  </data>
+  <data name="gsOrchDeleteLastTree" xml:space="preserve">
+    <value>Delete last tree</value>
+  </data>
+  <data name="gsOrchTreeMinDist" xml:space="preserve">
+    <value>Min tree spacing (m)</value>
+  </data>
+  <data name="gsOrchKeyTrigger" xml:space="preserve">
+    <value>Key trigger</value>
+  </data>
+  <data name="gsOrchPressKey" xml:space="preserve">
+    <value>press a key...</value>
+  </data>
+  <data name="gsOrchRefLong" xml:space="preserve">
+    <value>fwd/back from axle</value>
+  </data>
+  <data name="gsOrchEditTrees" xml:space="preserve">
+    <value>Edit trees</value>
+  </data>
+  <data name="gsOrchRecNeedTwo" xml:space="preserve">
+    <value>Two passes are needed - drive both sides of the row</value>
+  </data>
+  <data name="gsOrchRecTooMany" xml:space="preserve">
+    <value>More than two passes recorded - discard the row and drive it again</value>
+  </data>
+  <data name="gsOrchRecNoOverlap" xml:space="preserve">
+    <value>The two passes barely overlap - they do not describe one row</value>
+  </data>
+  <data name="gsOrchRecNoLine" xml:space="preserve">
+    <value>Could not build a line from these passes</value>
+  </data>
+  <data name="gsOrchRecNewRow" xml:space="preserve">
+    <value>New row</value>
+  </data>
+  <data name="gsOrchRecFinishRow" xml:space="preserve">
+    <value>Finish row</value>
+  </data>
+  <data name="gsOrchRecDiscardRow" xml:space="preserve">
+    <value>Discard row</value>
+  </data>
+  <data name="gsOrchRecSection" xml:space="preserve">
+    <value>Section</value>
+  </data>
+  <data name="gsOrchRecStatusIdle" xml:space="preserve">
+    <value>Ready - press New row</value>
+  </data>
+  <data name="gsOrchTrees" xml:space="preserve">
+    <value>trees</value>
+  </data>
+  <data name="gsOrchRecPass" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+  <data name="gsOrchRecDriveFirst" xml:space="preserve">
+    <value>Drive one side of the row, then the other</value>
+  </data>
+  <data name="gsOrchAddedInSegment" xml:space="preserve">
+    <value>Point added into the line</value>
+  </data>
+  <data name="gsOrchAddedAtStart" xml:space="preserve">
+    <value>Point added at the start</value>
+  </data>
+  <data name="gsOrchAddedAtEnd" xml:space="preserve">
+    <value>Point added at the end</value>
+  </data>
+  <data name="gsOrchStateNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="gsOrchStateRecording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="gsOrchStatePause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="gsOrchStateSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="gsMinUTurn" xml:space="preserve">
+    <value>Min U-turn</value>
+  </data>
+  <data name="gsStartInterRow" xml:space="preserve">
+    <value>Start inter-row</value>
+  </data>
+  <data name="gsInterRow" xml:space="preserve">
+    <value>Inter-row</value>
+  </data>
+  <data name="gsOrchardSeqFallback" xml:space="preserve">
+    <value>Too narrow for min U-turn - row by row order used</value>
+  </data>
+  <data name="gsRows" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="gsOrchardPasses" xml:space="preserve">
+    <value>Derived passes</value>
+  </data>
+  <data name="gsStartFrom" xml:space="preserve">
+    <value>Start from</value>
+  </data>
+  <data name="gsPass" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+  <data name="gsApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="gsMinTurnRadiusIs" xml:space="preserve">
+    <value>min turn radius is</value>
+  </data>
+  <data name="gsPlanMode" xml:space="preserve">
+    <value>Plan mode</value>
+  </data>
+  <data name="gsAutoZones" xml:space="preserve">
+    <value>Auto zones</value>
+  </data>
+  <data name="gsDeleteAllPoints" xml:space="preserve">
+    <value>Delete all</value>
+  </data>
+  <data name="gsNoZonesRowByRow" xml:space="preserve">
+    <value>Row by row - no zones</value>
+  </data>
+  <data name="gsZonesAddedByRule" xml:space="preserve">
+    <value>zones added (max end step)</value>
+  </data>
+  <data name="gsTurnOffset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="gsTurnLinesAuto" xml:space="preserve">
+    <value>Turn lines created from the first AB line - adjust the offset if needed</value>
+  </data>
+  <data name="gsMaxEndStep" xml:space="preserve">
+    <value>Max end step (m)</value>
+  </data>
+  <data name="gsHeadlandTotal" xml:space="preserve">
+    <value>Headland</value>
+  </data>
+  <data name="gsPlanSynced" xml:space="preserve">
+    <value>Plan synced: {0} passes marked worked</value>
+  </data>
+  <data name="gsTailExtra" xml:space="preserve">
+    <value>Straight on the new row: extra (m, -1 = off)</value>
+  </data>
+  <data name="gsTailAngle" xml:space="preserve">
+    <value>Straight: steepest angle (°)</value>
+  </data>
+  <data name="gsLastUNone" xml:space="preserve">
+    <value>Last U-turn: none built yet</value>
+  </data>
+  <data name="gsLastUApplied" xml:space="preserve">
+    <value>Last U: overshoot applied</value>
+  </data>
+  <data name="gsLastUAsked" xml:space="preserve">
+    <value>asked</value>
+  </data>
+  <data name="gsLastUTail" xml:space="preserve">
+    <value>Straight on the new row:</value>
+  </data>
+  <data name="gsOffsetRight" xml:space="preserve">
+    <value>Side offset, right turns (m)</value>
+  </data>
+  <data name="gsOffsetLeft" xml:space="preserve">
+    <value>Side offset, left turns (m)</value>
+  </data>
+  <data name="gsSteerRate" xml:space="preserve">
+    <value>Steering speed (°/s)</value>
+  </data>
+  <data name="gsLeadTime" xml:space="preserve">
+    <value>Lead time (s)</value>
+  </data>
+  <data name="gsLastUInfo2" xml:space="preserve">
+    <value>transition</value>
+  </data>
+  <data name="gsLastUWidth" xml:space="preserve">
+    <value>clean U needs</value>
+  </data>
+  <data name="gsTurnHintU2" xml:space="preserve">
+    <value>Side offset above 0: the entry aims past the new row, below 0: inside it; the path then returns onto the row. Steering speed and lead time describe the tractor: the turn path and the steering in the turn are built from them.</value>
+  </data>
+  <data name="gsCalibTab" xml:space="preserve">
+    <value>Calibration</value>
+  </data>
+  <data name="gsSelfLearn" xml:space="preserve">
+    <value>Self learning of the side offset</value>
+  </data>
+  <data name="gsTeachStart" xml:space="preserve">
+    <value>Teach</value>
+  </data>
+  <data name="gsStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="gsTeachHint" xml:space="preserve">
+    <value>Drive straight at 3-6 km/h, about 20 m free ahead, then press Teach. Takes 9 seconds.</value>
+  </data>
+  <data name="gsTeachRunning" xml:space="preserve">
+    <value>Teach is running: {0} %</value>
+  </data>
+  <data name="gsTeachFail" xml:space="preserve">
+    <value>Teach did not finish (speed must stay between 1.5 and 9 km/h) - values unchanged.</value>
+  </data>
+  <data name="gsTeachResult" xml:space="preserve">
+    <value>Measured: {0} deg/s, {1} s. Turning against the model: {2}. OK saves.</value>
+  </data>
+  <data name="gsTeachUnsure" xml:space="preserve">
+    <value>Measured, but the tractor hardly turned - repeat on firmer ground. Values unchanged.</value>
+  </data>
+  <data name="gsRadiusTitle" xml:space="preserve">
+    <value>Radius check</value>
+  </data>
+  <data name="gsRadiusStart" xml:space="preserve">
+    <value>Start (lock angle)</value>
+  </data>
+  <data name="gsRadiusHint" xml:space="preserve">
+    <value>Turn the wheel (up to about {0} deg), drive 2-6 km/h, press Start. Drive at least 2/3 of a circle, then Stop.</value>
+  </data>
+  <data name="gsRadiusLive" xml:space="preserve">
+    <value>Wheel angle now: {0} deg</value>
+  </data>
+  <data name="gsRadiusProgress" xml:space="preserve">
+    <value>Holding {0} deg - circle driven: {1} %</value>
+  </data>
+  <data name="gsRadiusRow" xml:space="preserve">
+    <value>{0} deg: model {1} m, measured {2} m ({3} %)</value>
+  </data>
+  <data name="gsRadiusUnreliable" xml:space="preserve">
+    <value>unreliable</value>
+  </data>
+  <data name="gsRadiusNote" xml:space="preserve">
+    <value>Within about 5 % is fine. Otherwise correct the angle table in the steering controller.</value>
+  </data>
+  <data name="gsRadiusNeedAngle" xml:space="preserve">
+    <value>Not started: turn the wheel at least 5 deg and drive 1.5-9 km/h.</value>
+  </data>
+  <data name="gsLearnAskTitle" xml:space="preserve">
+    <value>Turn entry</value>
+  </data>
+  <data name="gsLearnSideRight" xml:space="preserve">
+    <value>right</value>
+  </data>
+  <data name="gsLearnSideLeft" xml:space="preserve">
+    <value>left</value>
+  </data>
+  <data name="gsLearnPast" xml:space="preserve">
+    <value>past</value>
+  </data>
+  <data name="gsLearnShort" xml:space="preserve">
+    <value>short of</value>
+  </data>
+  <data name="gsLearnAskMsg" xml:space="preserve">
+    <value>U-turns to the {0}: the implement comes in {1} cm {2} the row. Change the side offset from {3} m to {4} m?</value>
+  </data>
+  <data name="gsCalLive" xml:space="preserve">
+    <value>Wheel {0} deg    Speed {1} km/h</value>
+  </data>
+  <data name="gsRadiusWhyShort" xml:space="preserve">
+    <value>unreliable: only {0} % of a circle</value>
+  </data>
+  <data name="gsRadiusWhyAngle" xml:space="preserve">
+    <value>unreliable: the angle moved</value>
+  </data>
+  <data name="gsRadiusWhyGps" xml:space="preserve">
+    <value>unreliable: GPS</value>
+  </data>
+  <data name="gsSteerAccel" xml:space="preserve">
+    <value>Steering acceleration (deg/s²)</value>
+  </data>
+  <data name="gsFbFilter" xml:space="preserve">
+    <value>Correction filter (s, 0 = off)</value>
+  </data>
+  <data name="gsSGroup" xml:space="preserve">
+    <value>Back onto the row (S)</value>
+  </data>
+  <data name="gsSMaxAngle" xml:space="preserve">
+    <value>Wheel angle at most (°)</value>
+  </data>
+  <data name="gsSSteerRate" xml:space="preserve">
+    <value>Steering speed at most (°/s)</value>
+  </data>
+  <data name="gsSMinOffset" xml:space="preserve">
+    <value>No S under offset (m)</value>
+  </data>
+  <data name="gsTurnStyleUK" xml:space="preserve">
+    <value>U/K turn</value>
+  </data>
+  <data name="gsKPauseOpt" xml:space="preserve">
+    <value>K turn: taking the wheel in exit / reverse pauses</value>
+  </data>
+  <data name="gsKPauseHud" xml:space="preserve">
+    <value>PAUSE - steer by hand</value>
+  </data>
+  <data name="gsKManualRev" xml:space="preserve">
+    <value>REVERSE BY HAND</value>
+  </data>
+  <data name="gsLastApproach" xml:space="preserve">
+    <value>Approach</value>
+  </data>
+  <data name="gsLearnReset" xml:space="preserve">
+    <value>Reset learning</value>
+  </data>
+  <data name="gsLearnResetAsk" xml:space="preserve">
+    <value>Learning of the side offset starts again from the first turn. The offset itself stays. Continue?</value>
+  </data>
+  <data name="gsTrailExtra" xml:space="preserve">
+    <value>pulled implement</value>
+  </data>
+  <data name="gsLearnedTurns" xml:space="preserve">
+    <value>learned L | R</value>
   </data>
 </root>

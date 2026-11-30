@@ -4392,5 +4392,1727 @@ namespace AgOpenGPS.Core.Translations {
                 return ResourceManager.GetString("gsFileResult", resourceCulture);
             }
         }
-    }
+
+        public static string gsBoundaryFromGeoportal {
+            get {
+                return ResourceManager.GetString("gsBoundaryFromGeoportal", resourceCulture);
+            }
+        }
+
+        public static string gsCadastralParcels {
+            get {
+                return ResourceManager.GetString("gsCadastralParcels", resourceCulture);
+            }
+        }
+
+        public static string gsRefreshParcels {
+            get {
+                return ResourceManager.GetString("gsRefreshParcels", resourceCulture);
+            }
+        }
+
+        public static string gsGoToPosition {
+            get {
+                return ResourceManager.GetString("gsGoToPosition", resourceCulture);
+            }
+        }
+
+        public static string gsMarkParcel {
+            get {
+                return ResourceManager.GetString("gsMarkParcel", resourceCulture);
+            }
+        }
+
+        public static string gsClearSelection {
+            get {
+                return ResourceManager.GetString("gsClearSelection", resourceCulture);
+            }
+        }
+
+        public static string gsLoadingParcels {
+            get {
+                return ResourceManager.GetString("gsLoadingParcels", resourceCulture);
+            }
+        }
+
+        public static string gsParcels {
+            get {
+                return ResourceManager.GetString("gsParcels", resourceCulture);
+            }
+        }
+
+        public static string gsParcelsHidden {
+            get {
+                return ResourceManager.GetString("gsParcelsHidden", resourceCulture);
+            }
+        }
+
+        public static string gsNoParcelCache {
+            get {
+                return ResourceManager.GetString("gsNoParcelCache", resourceCulture);
+            }
+        }
+
+        public static string gsParcelsError {
+            get {
+                return ResourceManager.GetString("gsParcelsError", resourceCulture);
+            }
+        }
+
+        public static string gsBackgroundMap {
+            get {
+                return ResourceManager.GetString("gsBackgroundMap", resourceCulture);
+            }
+        }
+
+        public static string gsMapSource {
+            get {
+                return ResourceManager.GetString("gsMapSource", resourceCulture);
+            }
+        }
+
+        public static string gsMapSourceDefault {
+            get {
+                return ResourceManager.GetString("gsMapSourceDefault", resourceCulture);
+            }
+        }
+
+        public static string gsCustomWmsDgu {
+            get {
+                return ResourceManager.GetString("gsCustomWmsDgu", resourceCulture);
+            }
+        }
+
+        public static string gsWmsUrl {
+            get {
+                return ResourceManager.GetString("gsWmsUrl", resourceCulture);
+            }
+        }
+
+        public static string gsParcel {
+            get {
+                return ResourceManager.GetString("gsParcel", resourceCulture);
+            }
+        }
+
+        public static string gsParcelWfsUrl {
+            get {
+                return ResourceManager.GetString("gsParcelWfsUrl", resourceCulture);
+            }
+        }
+
+        public static string gsApplyAndClose {
+            get {
+                return ResourceManager.GetString("gsApplyAndClose", resourceCulture);
+            }
+        }
+
+        public static string gsUpdatingBackground {
+            get {
+                return ResourceManager.GetString("gsUpdatingBackground", resourceCulture);
+            }
+        }
+
+        public static string gsLoadingImagery {
+            get {
+                return ResourceManager.GetString("gsLoadingImagery", resourceCulture);
+            }
+        }
+
+        public static string gsBackgroundRemoved {
+            get {
+                return ResourceManager.GetString("gsBackgroundRemoved", resourceCulture);
+            }
+        }
+
+        public static string gsBackgroundSet {
+            get {
+                return ResourceManager.GetString("gsBackgroundSet", resourceCulture);
+            }
+        }
+
+        public static string gsResolution {
+            get {
+                return ResourceManager.GetString("gsResolution", resourceCulture);
+            }
+        }
+
+        public static string gsLow {
+            get {
+                return ResourceManager.GetString("gsLow", resourceCulture);
+            }
+        }
+
+        public static string gsHigh {
+            get {
+                return ResourceManager.GetString("gsHigh", resourceCulture);
+            }
+        }
+
+        public static string gsResolutionNeedsBoundary {
+            get {
+                return ResourceManager.GetString("gsResolutionNeedsBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsMapCaptureFailed {
+            get {
+                return ResourceManager.GetString("gsMapCaptureFailed", resourceCulture);
+            }
+        }
+
+        public static string gsAreaTooLarge {
+            get {
+                return ResourceManager.GetString("gsAreaTooLarge", resourceCulture);
+            }
+        }
+
+        public static string gsOpenFieldFirst {
+            get {
+                return ResourceManager.GetString("gsOpenFieldFirst", resourceCulture);
+            }
+        }
+
+        public static string gsMakeBoundary {
+            get {
+                return ResourceManager.GetString("gsMakeBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsSaveBoundary {
+            get {
+                return ResourceManager.GetString("gsSaveBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsSelectParcelsFirst {
+            get {
+                return ResourceManager.GetString("gsSelectParcelsFirst", resourceCulture);
+            }
+        }
+
+        public static string gsBoundaryReady {
+            get {
+                return ResourceManager.GetString("gsBoundaryReady", resourceCulture);
+            }
+        }
+
+        public static string gsBoundarySaved {
+            get {
+                return ResourceManager.GetString("gsBoundarySaved", resourceCulture);
+            }
+        }
+
+        public static string gsApplyBoundaryQ {
+            get {
+                return ResourceManager.GetString("gsApplyBoundaryQ", resourceCulture);
+            }
+        }
+
+        public static string gsReplaceOuterOpt {
+            get {
+                return ResourceManager.GetString("gsReplaceOuterOpt", resourceCulture);
+            }
+        }
+
+        public static string gsNewFieldOpt {
+            get {
+                return ResourceManager.GetString("gsNewFieldOpt", resourceCulture);
+            }
+        }
+
+        public static string gsStartFixOutsideWarning {
+            get {
+                return ResourceManager.GetString("gsStartFixOutsideWarning", resourceCulture);
+            }
+        }
+
+        public static string gsAddBridge {
+            get {
+                return ResourceManager.GetString("gsAddBridge", resourceCulture);
+            }
+        }
+
+        public static string gsBridgeClickFirst {
+            get {
+                return ResourceManager.GetString("gsBridgeClickFirst", resourceCulture);
+            }
+        }
+
+        public static string gsBridgeClickSecond {
+            get {
+                return ResourceManager.GetString("gsBridgeClickSecond", resourceCulture);
+            }
+        }
+
+        public static string gsBridgeAdded {
+            get {
+                return ResourceManager.GetString("gsBridgeAdded", resourceCulture);
+            }
+        }
+
+        public static string gsMarkPoint {
+            get {
+                return ResourceManager.GetString("gsMarkPoint", resourceCulture);
+            }
+        }
+
+        public static string gsMovePoint {
+            get {
+                return ResourceManager.GetString("gsMovePoint", resourceCulture);
+            }
+        }
+
+        public static string gsFine {
+            get {
+                return ResourceManager.GetString("gsFine", resourceCulture);
+            }
+        }
+
+        public static string gsCoarse {
+            get {
+                return ResourceManager.GetString("gsCoarse", resourceCulture);
+            }
+        }
+
+        public static string gsStep {
+            get {
+                return ResourceManager.GetString("gsStep", resourceCulture);
+            }
+        }
+
+        public static string gsAddPoint {
+            get {
+                return ResourceManager.GetString("gsAddPoint", resourceCulture);
+            }
+        }
+
+        public static string gsDeletePoint {
+            get {
+                return ResourceManager.GetString("gsDeletePoint", resourceCulture);
+            }
+        }
+
+        public static string gsUndo {
+            get {
+                return ResourceManager.GetString("gsUndo", resourceCulture);
+            }
+        }
+
+        public static string gsEditBoundary {
+            get {
+                return ResourceManager.GetString("gsEditBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsAddObstacle {
+            get {
+                return ResourceManager.GetString("gsAddObstacle", resourceCulture);
+            }
+        }
+
+        public static string gsDeleteObstacle {
+            get {
+                return ResourceManager.GetString("gsDeleteObstacle", resourceCulture);
+            }
+        }
+
+        public static string gsObstacleNeedsBoundary {
+            get {
+                return ResourceManager.GetString("gsObstacleNeedsBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsObstacleOutside {
+            get {
+                return ResourceManager.GetString("gsObstacleOutside", resourceCulture);
+            }
+        }
+
+        public static string gsRadius {
+            get {
+                return ResourceManager.GetString("gsRadius", resourceCulture);
+            }
+        }
+
+        public static string gsAdd {
+            get {
+                return ResourceManager.GetString("gsAdd", resourceCulture);
+            }
+        }
+
+        public static string gsMake {
+            get {
+                return ResourceManager.GetString("gsMake", resourceCulture);
+            }
+        }
+
+        public static string gsSave {
+            get {
+                return ResourceManager.GetString("gsSave", resourceCulture);
+            }
+        }
+
+        public static string gsObstacle {
+            get {
+                return ResourceManager.GetString("gsObstacle", resourceCulture);
+            }
+        }
+
+        public static string gsBoundaryGroup {
+            get {
+                return ResourceManager.GetString("gsBoundaryGroup", resourceCulture);
+            }
+        }
+
+        public static string gsSmartAB {
+            get {
+                return ResourceManager.GetString("gsSmartAB", resourceCulture);
+            }
+        }
+
+        public static string gsActiveOperation {
+            get {
+                return ResourceManager.GetString("gsActiveOperation", resourceCulture);
+            }
+        }
+
+        public static string gsEdit {
+            get {
+                return ResourceManager.GetString("gsEdit", resourceCulture);
+            }
+        }
+
+        public static string gsCurveByBoundary {
+            get {
+                return ResourceManager.GetString("gsCurveByBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsCheckOutline {
+            get {
+                return ResourceManager.GetString("gsCheckOutline", resourceCulture);
+            }
+        }
+
+        public static string gsMeasure {
+            get {
+                return ResourceManager.GetString("gsMeasure", resourceCulture);
+            }
+        }
+
+        public static string gsSaved {
+            get {
+                return ResourceManager.GetString("gsSaved", resourceCulture);
+            }
+        }
+
+        public static string gsPointOnBoundary {
+            get {
+                return ResourceManager.GetString("gsPointOnBoundary", resourceCulture);
+            }
+        }
+
+        public static string gsFreePoint {
+            get {
+                return ResourceManager.GetString("gsFreePoint", resourceCulture);
+            }
+        }
+
+        public static string gsTurnLimitLines {
+            get {
+                return ResourceManager.GetString("gsTurnLimitLines", resourceCulture);
+            }
+        }
+
+        public static string gsActivateTurn {
+            get {
+                return ResourceManager.GetString("gsActivateTurn", resourceCulture);
+            }
+        }
+
+        public static string gsAutomaticTurn {
+            get {
+                return ResourceManager.GetString("gsAutomaticTurn", resourceCulture);
+            }
+        }
+
+        public static string gsTurnAfterStop {
+            get {
+                return ResourceManager.GetString("gsTurnAfterStop", resourceCulture);
+            }
+        }
+
+        public static string gsAddLine {
+            get {
+                return ResourceManager.GetString("gsAddLine", resourceCulture);
+            }
+        }
+
+        public static string gsDeleteLine {
+            get {
+                return ResourceManager.GetString("gsDeleteLine", resourceCulture);
+            }
+        }
+
+        public static string gsKTurnPrimary {
+            get {
+                return ResourceManager.GetString("gsKTurnPrimary", resourceCulture);
+            }
+        }
+
+        public static string gsCombinedUK {
+            get {
+                return ResourceManager.GetString("gsCombinedUK", resourceCulture);
+            }
+        }
+
+        public static string gsTurnRadiusInfo {
+            get {
+                return ResourceManager.GetString("gsTurnRadiusInfo", resourceCulture);
+            }
+        }
+
+        public static string gsParameters {
+            get {
+                return ResourceManager.GetString("gsParameters", resourceCulture);
+            }
+        }
+
+        public static string gsMapView {
+            get {
+                return ResourceManager.GetString("gsMapView", resourceCulture);
+            }
+        }
+
+        public static string gsTurnStyleK {
+            get {
+                return ResourceManager.GetString("gsTurnStyleK", resourceCulture);
+            }
+        }
+
+        public static string gsTurnStyleU {
+            get {
+                return ResourceManager.GetString("gsTurnStyleU", resourceCulture);
+            }
+        }
+
+        public static string gsTurnStyleRS {
+            get {
+                return ResourceManager.GetString("gsTurnStyleRS", resourceCulture);
+            }
+        }
+
+        public static string gsExitRadius {
+            get {
+                return ResourceManager.GetString("gsExitRadius", resourceCulture);
+            }
+        }
+
+        public static string gsEntryRadius {
+            get {
+                return ResourceManager.GetString("gsEntryRadius", resourceCulture);
+            }
+        }
+
+        public static string gsEntryStartDist {
+            get {
+                return ResourceManager.GetString("gsEntryStartDist", resourceCulture);
+            }
+        }
+
+        public static string gsEntryAngle {
+            get {
+                return ResourceManager.GetString("gsEntryAngle", resourceCulture);
+            }
+        }
+
+        public static string gsTransitionRadius {
+            get {
+                return ResourceManager.GetString("gsTransitionRadius", resourceCulture);
+            }
+        }
+
+        public static string gsMinTurnRadius {
+            get {
+                return ResourceManager.GetString("gsMinTurnRadius", resourceCulture);
+            }
+        }
+
+        public static string gsBorderLineSecondPoint {
+            get {
+                return ResourceManager.GetString("gsBorderLineSecondPoint", resourceCulture);
+            }
+        }
+
+        public static string gsTurnLinesUnsaved {
+            get {
+                return ResourceManager.GetString("gsTurnLinesUnsaved", resourceCulture);
+            }
+        }
+
+        public static string gsZoneOrderRead {
+            get {
+                return ResourceManager.GetString("gsZoneOrderRead", resourceCulture);
+            }
+        }
+
+        public static string gsTriggerTolerance {
+            get {
+                return ResourceManager.GetString("gsTriggerTolerance", resourceCulture);
+            }
+        }
+
+        public static string gsTriggerTolBefore {
+            get {
+                return ResourceManager.GetString("gsTriggerTolBefore", resourceCulture);
+            }
+        }
+
+        public static string gsTriggerTolAfter {
+            get {
+                return ResourceManager.GetString("gsTriggerTolAfter", resourceCulture);
+            }
+        }
+
+        public static string gsBndOffsetExtra {
+            get {
+                return ResourceManager.GetString("gsBndOffsetExtra", resourceCulture);
+            }
+        }
+
+        public static string gsOvershootDist {
+            get {
+                return ResourceManager.GetString("gsOvershootDist", resourceCulture);
+            }
+        }
+
+        public static string gsUTurnFits {
+            get {
+                return ResourceManager.GetString("gsUTurnFits", resourceCulture);
+            }
+        }
+
+        public static string gsKTurnOnly {
+            get {
+                return ResourceManager.GetString("gsKTurnOnly", resourceCulture);
+            }
+        }
+
+        public static string gsTurnLinesSaved {
+            get {
+                return ResourceManager.GetString("gsTurnLinesSaved", resourceCulture);
+            }
+        }
+
+        public static string gsTurnLineHint {
+            get {
+                return ResourceManager.GetString("gsTurnLineHint", resourceCulture);
+            }
+        }
+
+        public static string gsRowByRow {
+            get {
+                return ResourceManager.GetString("gsRowByRow", resourceCulture);
+            }
+        }
+
+        public static string gsZonesSkip {
+            get {
+                return ResourceManager.GetString("gsZonesSkip", resourceCulture);
+            }
+        }
+
+        public static string gsContour {
+            get {
+                return ResourceManager.GetString("gsContour", resourceCulture);
+            }
+        }
+
+        public static string gsGeneratePlan {
+            get {
+                return ResourceManager.GetString("gsGeneratePlan", resourceCulture);
+            }
+        }
+
+        public static string gsPlanExists {
+            get {
+                return ResourceManager.GetString("gsPlanExists", resourceCulture);
+            }
+        }
+
+        public static string gsFinish {
+            get {
+                return ResourceManager.GetString("gsFinish", resourceCulture);
+            }
+        }
+
+        public static string gsSmartCurve {
+            get {
+                return ResourceManager.GetString("gsSmartCurve", resourceCulture);
+            }
+        }
+
+        public static string gsAllowedDev {
+            get {
+                return ResourceManager.GetString("gsAllowedDev", resourceCulture);
+            }
+        }
+
+        public static string gsManualPasses {
+            get {
+                return ResourceManager.GetString("gsManualPasses", resourceCulture);
+            }
+        }
+
+        public static string gsFollowPlan {
+            get {
+                return ResourceManager.GetString("gsFollowPlan", resourceCulture);
+            }
+        }
+
+        public static string gsBack {
+            get {
+                return ResourceManager.GetString("gsBack", resourceCulture);
+            }
+        }
+
+        public static string gsResetPath {
+            get {
+                return ResourceManager.GetString("gsResetPath", resourceCulture);
+            }
+        }
+
+        public static string gsResetPathConfirm {
+            get {
+                return ResourceManager.GetString("gsResetPathConfirm", resourceCulture);
+            }
+        }
+
+        public static string gsDefineTurnBounds {
+            get {
+                return ResourceManager.GetString("gsDefineTurnBounds", resourceCulture);
+            }
+        }
+
+        public static string gsZoneWidth {
+            get {
+                return ResourceManager.GetString("gsZoneWidth", resourceCulture);
+            }
+        }
+
+        public static string gsPassesPerZone {
+            get {
+                return ResourceManager.GetString("gsPassesPerZone", resourceCulture);
+            }
+        }
+
+        public static string gsManualZone {
+            get {
+                return ResourceManager.GetString("gsManualZone", resourceCulture);
+            }
+        }
+
+        public static string gsDriveForward {
+            get {
+                return ResourceManager.GetString("gsDriveForward", resourceCulture);
+            }
+        }
+
+        public static string gsDriveReverse {
+            get {
+                return ResourceManager.GetString("gsDriveReverse", resourceCulture);
+            }
+        }
+
+        public static string gsSelectLineFirst {
+            get {
+                return ResourceManager.GetString("gsSelectLineFirst", resourceCulture);
+            }
+        }
+
+        public static string gsNoPlanHint {
+            get {
+                return ResourceManager.GetString("gsNoPlanHint", resourceCulture);
+            }
+        }
+
+        public static string gsInsideHeadland {
+            get {
+                return ResourceManager.GetString("gsInsideHeadland", resourceCulture);
+            }
+        }
+
+        public static string gsAddPath {
+            get {
+                return ResourceManager.GetString("gsAddPath", resourceCulture);
+            }
+        }
+
+        public static string gsDeletePath {
+            get {
+                return ResourceManager.GetString("gsDeletePath", resourceCulture);
+            }
+        }
+
+        public static string gsOrchard {
+            get {
+                return ResourceManager.GetString("gsOrchard", resourceCulture);
+            }
+        }
+
+        public static string gsOrchardPlanner {
+            get {
+                return ResourceManager.GetString("gsOrchardPlanner", resourceCulture);
+            }
+        }
+
+        public static string gsNewOrchardPlanting {
+            get {
+                return ResourceManager.GetString("gsNewOrchardPlanting", resourceCulture);
+            }
+        }
+
+        public static string gsNewOrchardPlantingLayoutCaps {
+            get {
+                return ResourceManager.GetString("gsNewOrchardPlantingLayoutCaps", resourceCulture);
+            }
+        }
+
+        public static string gsOrchardPlan {
+            get {
+                return ResourceManager.GetString("gsOrchardPlan", resourceCulture);
+            }
+        }
+
+        public static string gsOrchardModePlanInfo {
+            get {
+                return ResourceManager.GetString("gsOrchardModePlanInfo", resourceCulture);
+            }
+        }
+
+        public static string gsFixedOrchardRowNoNudge {
+            get {
+                return ResourceManager.GetString("gsFixedOrchardRowNoNudge", resourceCulture);
+            }
+        }
+            public static string gsOrchPathMode {
+            get {
+                return ResourceManager.GetString("gsOrchPathMode", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPathOnePass {
+            get {
+                return ResourceManager.GetString("gsOrchPathOnePass", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPathMultiPass {
+            get {
+                return ResourceManager.GetString("gsOrchPathMultiPass", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPathOnRow {
+            get {
+                return ResourceManager.GetString("gsOrchPathOnRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchWorkMode {
+            get {
+                return ResourceManager.GetString("gsOrchWorkMode", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchWorkCenter {
+            get {
+                return ResourceManager.GetString("gsOrchWorkCenter", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchWorkLeft {
+            get {
+                return ResourceManager.GetString("gsOrchWorkLeft", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchWorkRight {
+            get {
+                return ResourceManager.GetString("gsOrchWorkRight", resourceCulture);
+            }
+        }
+        
+public static string gsOrchTreeWidth {
+            get {
+                return ResourceManager.GetString("gsOrchTreeWidth", resourceCulture);
+            }
+        }
+
+public static string gsOrchMaxSteerAngle {
+            get {
+                return ResourceManager.GetString("gsOrchMaxSteerAngle", resourceCulture);
+            }
+        }
+
+public static string gsOrchMaxSteerAngleOff {
+            get {
+                return ResourceManager.GetString("gsOrchMaxSteerAngleOff", resourceCulture);
+            }
+        }
+
+public static string gsOrchSteerLimitBtn {
+            get {
+                return ResourceManager.GetString("gsOrchSteerLimitBtn", resourceCulture);
+            }
+        }
+
+public static string gsOrchSteerLimit {
+            get {
+                return ResourceManager.GetString("gsOrchSteerLimit", resourceCulture);
+            }
+        }
+
+public static string gsOrchLimitMinPoints {
+            get {
+                return ResourceManager.GetString("gsOrchLimitMinPoints", resourceCulture);
+            }
+        }
+
+public static string gsOrchLimitNoField {
+            get {
+                return ResourceManager.GetString("gsOrchLimitNoField", resourceCulture);
+            }
+        }
+
+public static string gsOrchNoFixSteerOff {
+            get {
+                return ResourceManager.GetString("gsOrchNoFixSteerOff", resourceCulture);
+            }
+        }
+
+public static string gsOrchNoFixNoSteer {
+            get {
+                return ResourceManager.GetString("gsOrchNoFixNoSteer", resourceCulture);
+            }
+        }
+        
+public static string gsOrchCenterFirst {
+            get {
+                return ResourceManager.GetString("gsOrchCenterFirst", resourceCulture);
+            }
+        }
+        
+public static string gsOrchPlanterBehind {
+            get {
+                return ResourceManager.GetString("gsOrchPlanterBehind", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchName {
+            get {
+                return ResourceManager.GetString("gsOrchName", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchLegend {
+            get {
+                return ResourceManager.GetString("gsOrchLegend", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchLegRow {
+            get {
+                return ResourceManager.GetString("gsOrchLegRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchLegMid {
+            get {
+                return ResourceManager.GetString("gsOrchLegMid", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchLegTree {
+            get {
+                return ResourceManager.GetString("gsOrchLegTree", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchFine {
+            get {
+                return ResourceManager.GetString("gsOrchFine", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchCoarse {
+            get {
+                return ResourceManager.GetString("gsOrchCoarse", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchMeasure {
+            get {
+                return ResourceManager.GetString("gsOrchMeasure", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchAddPoint {
+            get {
+                return ResourceManager.GetString("gsOrchAddPoint", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchDeletePoint {
+            get {
+                return ResourceManager.GetString("gsOrchDeletePoint", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchImportKml {
+            get {
+                return ResourceManager.GetString("gsOrchImportKml", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecordRow {
+            get {
+                return ResourceManager.GetString("gsOrchRecordRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecordStop {
+            get {
+                return ResourceManager.GetString("gsOrchRecordStop", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchNewRow {
+            get {
+                return ResourceManager.GetString("gsOrchNewRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchEditRow {
+            get {
+                return ResourceManager.GetString("gsOrchEditRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchDelRow {
+            get {
+                return ResourceManager.GetString("gsOrchDelRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenRowSpace {
+            get {
+                return ResourceManager.GetString("gsOrchGenRowSpace", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenTreeSpace {
+            get {
+                return ResourceManager.GetString("gsOrchGenTreeSpace", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenHeadland {
+            get {
+                return ResourceManager.GetString("gsOrchGenHeadland", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenSetback {
+            get {
+                return ResourceManager.GetString("gsOrchGenSetback", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenStagger {
+            get {
+                return ResourceManager.GetString("gsOrchGenStagger", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenLine {
+            get {
+                return ResourceManager.GetString("gsOrchGenLine", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchGenerate {
+            get {
+                return ResourceManager.GetString("gsOrchGenerate", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchClose {
+            get {
+                return ResourceManager.GetString("gsOrchClose", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPathTwoPass {
+            get {
+                return ResourceManager.GetString("gsOrchPathTwoPass", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchImplementSide {
+            get {
+                return ResourceManager.GetString("gsOrchImplementSide", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchFilterCap {
+            get {
+                return ResourceManager.GetString("gsOrchFilterCap", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchThin {
+            get {
+                return ResourceManager.GetString("gsOrchThin", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchSmoothLbl {
+            get {
+                return ResourceManager.GetString("gsOrchSmoothLbl", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchFilterApply {
+            get {
+                return ResourceManager.GetString("gsOrchFilterApply", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPassCount {
+            get {
+                return ResourceManager.GetString("gsOrchPassCount", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPassCountMin {
+            get {
+                return ResourceManager.GetString("gsOrchPassCountMin", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecNeedTwo {
+            get {
+                return ResourceManager.GetString("gsOrchRecNeedTwo", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecTooMany {
+            get {
+                return ResourceManager.GetString("gsOrchRecTooMany", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecNoOverlap {
+            get {
+                return ResourceManager.GetString("gsOrchRecNoOverlap", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecNoLine {
+            get {
+                return ResourceManager.GetString("gsOrchRecNoLine", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecNewRow {
+            get {
+                return ResourceManager.GetString("gsOrchRecNewRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecFinishRow {
+            get {
+                return ResourceManager.GetString("gsOrchRecFinishRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecDiscardRow {
+            get {
+                return ResourceManager.GetString("gsOrchRecDiscardRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecSection {
+            get {
+                return ResourceManager.GetString("gsOrchRecSection", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecStatusIdle {
+            get {
+                return ResourceManager.GetString("gsOrchRecStatusIdle", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchTrees {
+            get {
+                return ResourceManager.GetString("gsOrchTrees", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecPass {
+            get {
+                return ResourceManager.GetString("gsOrchRecPass", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRecDriveFirst {
+            get {
+                return ResourceManager.GetString("gsOrchRecDriveFirst", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchAddedInSegment {
+            get {
+                return ResourceManager.GetString("gsOrchAddedInSegment", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchAddedAtStart {
+            get {
+                return ResourceManager.GetString("gsOrchAddedAtStart", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchAddedAtEnd {
+            get {
+                return ResourceManager.GetString("gsOrchAddedAtEnd", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchStateNew {
+            get {
+                return ResourceManager.GetString("gsOrchStateNew", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchStateRecording {
+            get {
+                return ResourceManager.GetString("gsOrchStateRecording", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchStatePause {
+            get {
+                return ResourceManager.GetString("gsOrchStatePause", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchStateSaved {
+            get {
+                return ResourceManager.GetString("gsOrchStateSaved", resourceCulture);
+            }
+        }
+        
+        public static string gsMinUTurn {
+            get {
+                return ResourceManager.GetString("gsMinUTurn", resourceCulture);
+            }
+        }
+        
+        public static string gsStartInterRow {
+            get {
+                return ResourceManager.GetString("gsStartInterRow", resourceCulture);
+            }
+        }
+        
+        public static string gsInterRow {
+            get {
+                return ResourceManager.GetString("gsInterRow", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchardSeqFallback {
+            get {
+                return ResourceManager.GetString("gsOrchardSeqFallback", resourceCulture);
+            }
+        }
+        
+        public static string gsRows {
+            get {
+                return ResourceManager.GetString("gsRows", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchardPasses {
+            get {
+                return ResourceManager.GetString("gsOrchardPasses", resourceCulture);
+            }
+        }
+        
+        public static string gsStartFrom {
+            get {
+                return ResourceManager.GetString("gsStartFrom", resourceCulture);
+            }
+        }
+        
+        public static string gsPass {
+            get {
+                return ResourceManager.GetString("gsPass", resourceCulture);
+            }
+        }
+        
+        public static string gsApply {
+            get {
+                return ResourceManager.GetString("gsApply", resourceCulture);
+            }
+        }
+        
+        public static string gsMinTurnRadiusIs {
+            get {
+                return ResourceManager.GetString("gsMinTurnRadiusIs", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchTree {
+            get {
+                return ResourceManager.GetString("gsOrchTree", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchDeleteLastTree {
+            get {
+                return ResourceManager.GetString("gsOrchDeleteLastTree", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchTreeMinDist {
+            get {
+                return ResourceManager.GetString("gsOrchTreeMinDist", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchKeyTrigger {
+            get {
+                return ResourceManager.GetString("gsOrchKeyTrigger", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchPressKey {
+            get {
+                return ResourceManager.GetString("gsOrchPressKey", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchRefLong {
+            get {
+                return ResourceManager.GetString("gsOrchRefLong", resourceCulture);
+            }
+        }
+        
+        public static string gsOrchEditTrees {
+            get {
+                return ResourceManager.GetString("gsOrchEditTrees", resourceCulture);
+            }
+        }
+        
+        public static string gsPlanMode {
+            get {
+                return ResourceManager.GetString("gsPlanMode", resourceCulture);
+            }
+        }
+        
+        public static string gsAutoZones {
+            get {
+                return ResourceManager.GetString("gsAutoZones", resourceCulture);
+            }
+        }
+        
+        public static string gsDeleteAllPoints {
+            get {
+                return ResourceManager.GetString("gsDeleteAllPoints", resourceCulture);
+            }
+        }
+        
+        public static string gsNoZonesRowByRow {
+            get {
+                return ResourceManager.GetString("gsNoZonesRowByRow", resourceCulture);
+            }
+        }
+        
+        public static string gsZonesAddedByRule {
+            get {
+                return ResourceManager.GetString("gsZonesAddedByRule", resourceCulture);
+            }
+        }
+        
+        public static string gsTurnOffset {
+            get {
+                return ResourceManager.GetString("gsTurnOffset", resourceCulture);
+            }
+        }
+        
+        public static string gsTurnLinesAuto {
+            get {
+                return ResourceManager.GetString("gsTurnLinesAuto", resourceCulture);
+            }
+        }
+        
+        public static string gsMaxEndStep {
+            get {
+                return ResourceManager.GetString("gsMaxEndStep", resourceCulture);
+            }
+        }
+        
+        public static string gsHeadlandTotal {
+            get {
+                return ResourceManager.GetString("gsHeadlandTotal", resourceCulture);
+            }
+        }
+        
+        public static string gsPlanSynced {
+            get {
+                return ResourceManager.GetString("gsPlanSynced", resourceCulture);
+            }
+        }
+        
+        public static string gsTailExtra {
+            get {
+                return ResourceManager.GetString("gsTailExtra", resourceCulture);
+            }
+        }
+        
+        public static string gsTailAngle {
+            get {
+                return ResourceManager.GetString("gsTailAngle", resourceCulture);
+            }
+        }
+        
+        public static string gsOffsetRight {
+            get {
+                return ResourceManager.GetString("gsOffsetRight", resourceCulture);
+            }
+        }
+        
+        public static string gsOffsetLeft {
+            get {
+                return ResourceManager.GetString("gsOffsetLeft", resourceCulture);
+            }
+        }
+        
+        public static string gsSteerRate {
+            get {
+                return ResourceManager.GetString("gsSteerRate", resourceCulture);
+            }
+        }
+        
+        public static string gsLeadTime {
+            get {
+                return ResourceManager.GetString("gsLeadTime", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUInfo2 {
+            get {
+                return ResourceManager.GetString("gsLastUInfo2", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUWidth {
+            get {
+                return ResourceManager.GetString("gsLastUWidth", resourceCulture);
+            }
+        }
+        
+        public static string gsTurnHintU2 {
+            get {
+                return ResourceManager.GetString("gsTurnHintU2", resourceCulture);
+            }
+        }
+        
+        public static string gsCalibTab {
+            get {
+                return ResourceManager.GetString("gsCalibTab", resourceCulture);
+            }
+        }
+        
+        public static string gsSelfLearn {
+            get {
+                return ResourceManager.GetString("gsSelfLearn", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachStart {
+            get {
+                return ResourceManager.GetString("gsTeachStart", resourceCulture);
+            }
+        }
+        
+        public static string gsStop {
+            get {
+                return ResourceManager.GetString("gsStop", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachHint {
+            get {
+                return ResourceManager.GetString("gsTeachHint", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachRunning {
+            get {
+                return ResourceManager.GetString("gsTeachRunning", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachFail {
+            get {
+                return ResourceManager.GetString("gsTeachFail", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachResult {
+            get {
+                return ResourceManager.GetString("gsTeachResult", resourceCulture);
+            }
+        }
+        
+        public static string gsTeachUnsure {
+            get {
+                return ResourceManager.GetString("gsTeachUnsure", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusTitle {
+            get {
+                return ResourceManager.GetString("gsRadiusTitle", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusStart {
+            get {
+                return ResourceManager.GetString("gsRadiusStart", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusHint {
+            get {
+                return ResourceManager.GetString("gsRadiusHint", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusLive {
+            get {
+                return ResourceManager.GetString("gsRadiusLive", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusProgress {
+            get {
+                return ResourceManager.GetString("gsRadiusProgress", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusRow {
+            get {
+                return ResourceManager.GetString("gsRadiusRow", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusUnreliable {
+            get {
+                return ResourceManager.GetString("gsRadiusUnreliable", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusNote {
+            get {
+                return ResourceManager.GetString("gsRadiusNote", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusNeedAngle {
+            get {
+                return ResourceManager.GetString("gsRadiusNeedAngle", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnAskTitle {
+            get {
+                return ResourceManager.GetString("gsLearnAskTitle", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnSideRight {
+            get {
+                return ResourceManager.GetString("gsLearnSideRight", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnSideLeft {
+            get {
+                return ResourceManager.GetString("gsLearnSideLeft", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnPast {
+            get {
+                return ResourceManager.GetString("gsLearnPast", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnShort {
+            get {
+                return ResourceManager.GetString("gsLearnShort", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnAskMsg {
+            get {
+                return ResourceManager.GetString("gsLearnAskMsg", resourceCulture);
+            }
+        }
+        
+        public static string gsCalLive {
+            get {
+                return ResourceManager.GetString("gsCalLive", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusWhyShort {
+            get {
+                return ResourceManager.GetString("gsRadiusWhyShort", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusWhyAngle {
+            get {
+                return ResourceManager.GetString("gsRadiusWhyAngle", resourceCulture);
+            }
+        }
+        
+        public static string gsRadiusWhyGps {
+            get {
+                return ResourceManager.GetString("gsRadiusWhyGps", resourceCulture);
+            }
+        }
+        
+        public static string gsSteerAccel {
+            get {
+                return ResourceManager.GetString("gsSteerAccel", resourceCulture);
+            }
+        }
+        
+        public static string gsFbFilter {
+            get {
+                return ResourceManager.GetString("gsFbFilter", resourceCulture);
+            }
+        }
+        
+        public static string gsSGroup {
+            get {
+                return ResourceManager.GetString("gsSGroup", resourceCulture);
+            }
+        }
+        
+        public static string gsSMaxAngle {
+            get {
+                return ResourceManager.GetString("gsSMaxAngle", resourceCulture);
+            }
+        }
+        
+        public static string gsSSteerRate {
+            get {
+                return ResourceManager.GetString("gsSSteerRate", resourceCulture);
+            }
+        }
+        
+        public static string gsSMinOffset {
+            get {
+                return ResourceManager.GetString("gsSMinOffset", resourceCulture);
+            }
+        }
+        
+        public static string gsTurnStyleUK {
+            get {
+                return ResourceManager.GetString("gsTurnStyleUK", resourceCulture);
+            }
+        }
+        
+        public static string gsKPauseOpt {
+            get {
+                return ResourceManager.GetString("gsKPauseOpt", resourceCulture);
+            }
+        }
+        
+        public static string gsKPauseHud {
+            get {
+                return ResourceManager.GetString("gsKPauseHud", resourceCulture);
+            }
+        }
+        
+        public static string gsKManualRev {
+            get {
+                return ResourceManager.GetString("gsKManualRev", resourceCulture);
+            }
+        }
+        
+        public static string gsLastApproach {
+            get {
+                return ResourceManager.GetString("gsLastApproach", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnReset {
+            get {
+                return ResourceManager.GetString("gsLearnReset", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnResetAsk {
+            get {
+                return ResourceManager.GetString("gsLearnResetAsk", resourceCulture);
+            }
+        }
+        
+        public static string gsTrailExtra {
+            get {
+                return ResourceManager.GetString("gsTrailExtra", resourceCulture);
+            }
+        }
+        
+        public static string gsLearnedTurns {
+            get {
+                return ResourceManager.GetString("gsLearnedTurns", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUNone {
+            get {
+                return ResourceManager.GetString("gsLastUNone", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUApplied {
+            get {
+                return ResourceManager.GetString("gsLastUApplied", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUAsked {
+            get {
+                return ResourceManager.GetString("gsLastUAsked", resourceCulture);
+            }
+        }
+        
+        public static string gsLastUTail {
+            get {
+                return ResourceManager.GetString("gsLastUTail", resourceCulture);
+            }
+        }
+        
+}
 }

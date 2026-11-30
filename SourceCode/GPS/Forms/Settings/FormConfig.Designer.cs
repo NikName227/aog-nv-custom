@@ -1,4 +1,4 @@
-using AgOpenGPS.Core.Models;
+﻿using AgOpenGPS.Core.Models;
 using AgOpenGPS.ResourcesBrands;
 
 namespace AgOpenGPS
@@ -102,6 +102,22 @@ namespace AgOpenGPS
             this.rbtnFixedRear = new System.Windows.Forms.RadioButton();
             this.rbtnFront = new System.Windows.Forms.RadioButton();
             this.rbtnTrailing = new System.Windows.Forms.RadioButton();
+            this.rbtnOrchard = new System.Windows.Forms.CheckBox();
+            this.pnlOrchardSet = new System.Windows.Forms.Panel();
+            this.lblOrchardPath = new System.Windows.Forms.Label();
+            this.cboOrchardPath = new System.Windows.Forms.ComboBox();
+            this.lblOrchardPassCount = new System.Windows.Forms.Label();
+            this.nudOrchardPassCount = new AgOpenGPS.NudlessNumericUpDown();
+            this.lblOrchardPassWarn = new System.Windows.Forms.Label();
+            this.lblOrchardMode = new System.Windows.Forms.Label();
+            this.cboOrchardMode = new System.Windows.Forms.ComboBox();
+            this.lblOrchardTree = new System.Windows.Forms.Label();
+            this.nudOrchardTree = new AgOpenGPS.NudlessNumericUpDown();
+            this.lblOrchardMaxAngle = new System.Windows.Forms.Label();
+            this.lblOrchardMaxAngleHint = new System.Windows.Forms.Label();
+            this.nudOrchardMaxAngle = new AgOpenGPS.NudlessNumericUpDown();
+            this.chkOrchardOnePass = new System.Windows.Forms.CheckBox();
+            this.chkOrchardCenterFirst = new System.Windows.Forms.CheckBox();
             this.tabTHitch = new System.Windows.Forms.TabPage();
             this.label112 = new System.Windows.Forms.Label();
             this.labelTractorUnits = new System.Windows.Forms.Label();
@@ -1721,6 +1737,7 @@ namespace AgOpenGPS
             this.labelBoxAttachmentStyle.Controls.Add(this.rbtnFixedRear);
             this.labelBoxAttachmentStyle.Controls.Add(this.rbtnFront);
             this.labelBoxAttachmentStyle.Controls.Add(this.rbtnTrailing);
+            this.labelBoxAttachmentStyle.Controls.Add(this.rbtnOrchard);
             this.labelBoxAttachmentStyle.Font = new System.Drawing.Font("Tahoma", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.labelBoxAttachmentStyle.ForeColor = System.Drawing.Color.Black;
             this.labelBoxAttachmentStyle.Location = new System.Drawing.Point(45, 57);
@@ -1801,10 +1818,136 @@ namespace AgOpenGPS
             this.rbtnTrailing.TabIndex = 109;
             this.rbtnTrailing.TabStop = true;
             this.rbtnTrailing.UseVisualStyleBackColor = false;
-            // 
+            //
+            // rbtnOrchard (F50: 5th tool type - processing settings live on the implement)
+            //
+            this.rbtnOrchard.Appearance = System.Windows.Forms.Appearance.Button;
+            this.rbtnOrchard.BackColor = System.Drawing.Color.Transparent;
+            this.rbtnOrchard.FlatAppearance.BorderSize = 1;
+            this.rbtnOrchard.FlatAppearance.CheckedBackColor = System.Drawing.Color.LightGreen;
+            this.rbtnOrchard.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.rbtnOrchard.Appearance = System.Windows.Forms.Appearance.Button;
+            this.rbtnOrchard.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.rbtnOrchard.Font = new System.Drawing.Font("Tahoma", 14.25F, System.Drawing.FontStyle.Bold);
+            this.rbtnOrchard.Location = new System.Drawing.Point(206, 446);
+            this.rbtnOrchard.Name = "rbtnOrchard";
+            this.rbtnOrchard.Size = new System.Drawing.Size(309, 34);
+            this.rbtnOrchard.TabIndex = 114;
+            this.rbtnOrchard.Text = "ORCHARD";
+            this.rbtnOrchard.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.rbtnOrchard.UseVisualStyleBackColor = false;
+            this.rbtnOrchard.CheckedChanged += new System.EventHandler(this.rbtnOrchard_CheckedChanged);
+            this.rbtnOrchard.Click += new System.EventHandler(this.rbtnOrchard_Click);
+            //
+            // pnlOrchardSet (orchard processing settings; interactive image = later design pass)
+            //
+            this.pnlOrchardSet.BackColor = System.Drawing.Color.WhiteSmoke;
+            this.pnlOrchardSet.Location = new System.Drawing.Point(10, 332);
+            this.pnlOrchardSet.Name = "pnlOrchardSet";
+            this.pnlOrchardSet.Size = new System.Drawing.Size(840, 248);
+            this.pnlOrchardSet.Visible = false;
+            //SIM 0729 t3: how the AB lines follow the rows. This is the top-level choice -
+            //the fields below it belong to one mode each and are shown accordingly
+            //(ApplyOrchardPathUI).
+            this.lblOrchardPath.Font = new System.Drawing.Font("Tahoma", 12F, System.Drawing.FontStyle.Bold);
+            this.lblOrchardPath.Location = new System.Drawing.Point(20, 24);
+            this.lblOrchardPath.Size = new System.Drawing.Size(300, 26);
+            this.lblOrchardPath.Text = "Path mode";
+            this.cboOrchardPath.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboOrchardPath.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.cboOrchardPath.Items.AddRange(new object[] {
+                "One pass (center of inter-row)",
+                "Multi pass (per inter-row)",
+                "On row (planting)",
+                "Two passes (beside the trees)" });
+            this.cboOrchardPath.Location = new System.Drawing.Point(340, 20);
+            this.cboOrchardPath.Size = new System.Drawing.Size(330, 30);
+            this.cboOrchardPath.SelectedIndexChanged += new System.EventHandler(this.cboOrchardPath_SelectedIndexChanged);
+            this.lblOrchardPassCount.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.lblOrchardPassCount.Location = new System.Drawing.Point(20, 74);
+            this.lblOrchardPassCount.Name = "lblOrchardPassCount";
+            this.lblOrchardPassCount.Size = new System.Drawing.Size(300, 26);
+            this.lblOrchardPassCount.Text = "Passes per inter-row (0 = auto)";
+            this.nudOrchardPassCount.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.nudOrchardPassCount.Location = new System.Drawing.Point(340, 70);
+            this.nudOrchardPassCount.Maximum = new decimal(new int[] { 40, 0, 0, 0 });
+            this.nudOrchardPassCount.Size = new System.Drawing.Size(120, 30);
+            this.nudOrchardPassCount.Click += new System.EventHandler(this.nudOrchard_Click);
+            this.nudOrchardPassCount.ValueChanged += new System.EventHandler(this.nudOrchardPassCount_ValueChanged);
+            this.lblOrchardPassWarn.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
+            this.lblOrchardPassWarn.ForeColor = System.Drawing.Color.Red;
+            this.lblOrchardPassWarn.Location = new System.Drawing.Point(474, 74);
+            this.lblOrchardPassWarn.Name = "lblOrchardPassWarn";
+            this.lblOrchardPassWarn.Size = new System.Drawing.Size(200, 26);
+            this.lblOrchardPassWarn.Text = "";
+            this.lblOrchardMode.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.lblOrchardMode.Location = new System.Drawing.Point(20, 24);
+            this.lblOrchardMode.Size = new System.Drawing.Size(300, 26);
+            this.lblOrchardMode.Text = "Working mode";
+            this.cboOrchardMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboOrchardMode.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.cboOrchardMode.Items.AddRange(new object[] { "Center", "Left", "Right" });
+            this.cboOrchardMode.Location = new System.Drawing.Point(340, 20);
+            this.cboOrchardMode.Size = new System.Drawing.Size(180, 30);
+            this.lblOrchardTree.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.lblOrchardTree.Location = new System.Drawing.Point(20, 124);
+            this.lblOrchardTree.Size = new System.Drawing.Size(300, 26);
+            this.lblOrchardTree.Text = "Tree space (m)";
+            this.nudOrchardTree.DecimalPlaces = 2;
+            this.nudOrchardTree.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.nudOrchardTree.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
+            this.nudOrchardTree.Location = new System.Drawing.Point(340, 120);
+            this.nudOrchardTree.Maximum = new decimal(new int[] { 10, 0, 0, 0 });
+            this.nudOrchardTree.Size = new System.Drawing.Size(120, 30);
+            this.nudOrchardTree.Click += new System.EventHandler(this.nudOrchard_Click);
+            this.chkOrchardOnePass.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.chkOrchardOnePass.Location = new System.Drawing.Point(20, 224);
+            this.chkOrchardOnePass.Size = new System.Drawing.Size(440, 30);
+            this.chkOrchardOnePass.Text = "One pass (center of inter-row only)";
+            this.chkOrchardCenterFirst.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.chkOrchardCenterFirst.Location = new System.Drawing.Point(20, 264);
+            this.chkOrchardCenterFirst.Size = new System.Drawing.Size(440, 30);
+            this.chkOrchardCenterFirst.Text = "Center pass first (odd pass count)";
+            //F50 (2026-08-01): steering cap between the trees, lifted in the headland.
+            //SIM markup: the caption did not fit next to the value, so the input moved right and
+            //"0 = off" dropped to a second, smaller line under it.
+            this.lblOrchardMaxAngle.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.lblOrchardMaxAngle.Location = new System.Drawing.Point(20, 174);
+            this.lblOrchardMaxAngle.Size = new System.Drawing.Size(310, 26);
+            this.lblOrchardMaxAngle.Text = "Max steer angle in row (deg)";
+            this.lblOrchardMaxAngleHint.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.lblOrchardMaxAngleHint.ForeColor = System.Drawing.Color.DimGray;
+            this.lblOrchardMaxAngleHint.Location = new System.Drawing.Point(22, 198);
+            this.lblOrchardMaxAngleHint.Size = new System.Drawing.Size(420, 20);
+            this.lblOrchardMaxAngleHint.Text = "0 = off";
+            this.nudOrchardMaxAngle.DecimalPlaces = 1;
+            this.nudOrchardMaxAngle.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.nudOrchardMaxAngle.Increment = new decimal(new int[] { 5, 0, 0, 65536 });
+            this.nudOrchardMaxAngle.Location = new System.Drawing.Point(340, 170);
+            this.nudOrchardMaxAngle.Maximum = new decimal(new int[] { 40, 0, 0, 0 });
+            this.nudOrchardMaxAngle.Size = new System.Drawing.Size(120, 30);
+            this.nudOrchardMaxAngle.Click += new System.EventHandler(this.nudOrchard_Click);
+            //planter geometry (F50 planting): the seedling drop point, used by the
+            //"next tree" HUD and the planted marking - guidance still steers the pivot
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardPath);
+            this.pnlOrchardSet.Controls.Add(this.cboOrchardPath);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardPassCount);
+            this.pnlOrchardSet.Controls.Add(this.nudOrchardPassCount);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardPassWarn);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardMode);
+            this.pnlOrchardSet.Controls.Add(this.cboOrchardMode);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardTree);
+            this.pnlOrchardSet.Controls.Add(this.nudOrchardTree);
+            this.pnlOrchardSet.Controls.Add(this.chkOrchardOnePass);
+            this.pnlOrchardSet.Controls.Add(this.chkOrchardCenterFirst);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardMaxAngle);
+            this.pnlOrchardSet.Controls.Add(this.lblOrchardMaxAngleHint);
+            this.pnlOrchardSet.Controls.Add(this.nudOrchardMaxAngle);
+            //
             // tabTHitch
-            // 
+            //
             this.tabTHitch.BackColor = System.Drawing.Color.WhiteSmoke;
+            this.tabTHitch.Controls.Add(this.pnlOrchardSet);
             this.tabTHitch.Controls.Add(this.label112);
             this.tabTHitch.Controls.Add(this.labelTractorUnits);
             this.tabTHitch.Controls.Add(this.nudTrailingHitchLength);
@@ -8813,6 +8956,24 @@ namespace AgOpenGPS
         private System.Windows.Forms.RadioButton rbtnFixedRear;
         private System.Windows.Forms.RadioButton rbtnFront;
         private System.Windows.Forms.RadioButton rbtnTrailing;
+        //F50 orchard tool type + its processing settings (design/image pass comes later)
+        private System.Windows.Forms.CheckBox rbtnOrchard;
+        private System.Windows.Forms.Panel pnlOrchardSet;
+        private System.Windows.Forms.Label lblOrchardPath;
+        private System.Windows.Forms.ComboBox cboOrchardPath;
+        private System.Windows.Forms.Label lblOrchardPassCount;
+        private AgOpenGPS.NudlessNumericUpDown nudOrchardPassCount;
+        private System.Windows.Forms.Label lblOrchardPassWarn;
+        private System.Windows.Forms.Label lblOrchardMode;
+        private System.Windows.Forms.ComboBox cboOrchardMode;
+        private System.Windows.Forms.Label lblOrchardTree;
+        private AgOpenGPS.NudlessNumericUpDown nudOrchardTree;
+        private System.Windows.Forms.Label lblOrchardMaxAngle;
+        private System.Windows.Forms.Label lblOrchardMaxAngleHint;
+        private AgOpenGPS.NudlessNumericUpDown nudOrchardMaxAngle;
+        private System.Windows.Forms.CheckBox chkOrchardOnePass;
+        private System.Windows.Forms.CheckBox chkOrchardCenterFirst;
+        //F50 planting: planter geometry (seedling drop point)
         private NudlessNumericUpDown nudAntennaHeight;
         private NudlessNumericUpDown nudAntennaPivot;
         private System.Windows.Forms.PictureBox pboxAntenna;

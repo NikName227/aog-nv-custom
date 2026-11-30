@@ -27,6 +27,10 @@
     <Content Include="License.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- F10 documentation, opened by the button in the Advanced Sensor Fusion window -->
+    <Content Include="Docs\sensor-fusion.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
@@ -39,8 +43,12 @@
     <PackageReference Include="Dev4Agriculture.ISO11783.ISOXML" Version="0.23.1.1" />
     <PackageReference Include="GMap.NET.WinForms" Version="2.1.7" />
     <PackageReference Include="MechanikaDesign.WinForms.UI.ColorPicker" Version="2.0.0" />
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+    <PackageReference Include="NetTopologySuite.IO.GeoJSON" Version="4.0.0" />
+    <PackageReference Include="NetTopologySuite.IO.ShapeFile" Version="2.1.0" />
     <PackageReference Include="OpenTK.GLControl" Version="3.3.3" />
-    <PackageReference Include="SourceGear.sqlite3" Version="3.50.3"/>
+    <PackageReference Include="ProjNET" Version="2.1.0" />
+    <PackageReference Include="SourceGear.sqlite3" Version="3.50.3" />
     <PackageReference Include="System.Data.SQLite" Version="2.0.1" />
     <PackageReference Include="System.Memory" Version="4.6.0" />
     <PackageReference Include="System.Resources.Extensions" Version="9.0.0" />
@@ -111,5 +119,22 @@
       <Generator>ResXFileCodeGenerator</Generator>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- NV custom: copy build output to the shared test folder for laptop testing.
+       ContinueOnError so the build still passes when S: is not mounted. -->
+  <Target Name="CopyToTestTemp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <PropertyGroup>
+      <TestTempDir Condition="Exists('S:\AI_dev\Test')">S:\AI_dev\Test\AgOpenGPS_test</TestTempDir>
+      <TestTempDir Condition="'$(TestTempDir)' == ''">\\wsl.localhost\Ubuntu\mnt\shared\AI_dev\Test\AgOpenGPS_test</TestTempDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <TestTempFiles Include="$(OutDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TestTempFiles)"
+          DestinationFiles="@(TestTempFiles->'$(TestTempDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          ContinueOnError="true" />
+    <Message Importance="high" Text="NV: copied build output to $(TestTempDir)" />
+  </Target>
 
 </Project>

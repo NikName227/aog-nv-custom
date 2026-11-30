@@ -97,6 +97,7 @@ namespace AgOpenGPS
             this.deleteContourPathsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.webcamToolStrip = new System.Windows.Forms.ToolStripMenuItem();
             this.offsetFixToolStrip = new System.Windows.Forms.ToolStripMenuItem();
+            this.mapAppToolStripMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.panelSim = new System.Windows.Forms.TableLayoutPanel();
             this.btnSimSetSpeedToZero = new System.Windows.Forms.Button();
             this.btnSimReverseDirection = new System.Windows.Forms.Button();
@@ -143,6 +144,8 @@ namespace AgOpenGPS
             this.toolStripBtnFieldTools = new System.Windows.Forms.ToolStripDropDownButton();
             this.boundariesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.headlandToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.turnLinesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.orchardToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.headlandBuildToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.tramLinesMenuField = new System.Windows.Forms.ToolStripMenuItem();
             this.tramsMultiMenuField = new System.Windows.Forms.ToolStripMenuItem();
@@ -155,6 +158,7 @@ namespace AgOpenGPS
             this.flp1 = new System.Windows.Forms.FlowLayoutPanel();
             this.btnNudge = new System.Windows.Forms.Button();
             this.btnABDraw = new System.Windows.Forms.Button();
+            this.btnSmartAB = new System.Windows.Forms.Button();
             this.btnPlusAB = new System.Windows.Forms.Button();
             this.btnBuildTracks = new System.Windows.Forms.Button();
             this.btnTracksOff = new System.Windows.Forms.Button();
@@ -948,7 +952,8 @@ namespace AgOpenGPS
             this.SmoothABtoolStripMenu,
             this.deleteContourPathsToolStripMenuItem,
             this.webcamToolStrip,
-            this.offsetFixToolStrip});
+            this.offsetFixToolStrip,
+            this.mapAppToolStripMenu});
             this.toolStripDropDownButton4.Font = new System.Drawing.Font("Tahoma", 24F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.toolStripDropDownButton4.Image = global::AgOpenGPS.Properties.Resources.SpecialFunctions;
             this.toolStripDropDownButton4.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
@@ -1069,7 +1074,15 @@ namespace AgOpenGPS
             this.offsetFixToolStrip.Size = new System.Drawing.Size(450, 70);
             this.offsetFixToolStrip.Text = "Offset Fix";
             this.offsetFixToolStrip.Click += new System.EventHandler(this.offsetFixToolStrip_Click);
-            // 
+            //
+            // mapAppToolStripMenu
+            //
+            this.mapAppToolStripMenu.Image = global::AgOpenGPS.Properties.Resources.MappingOn;
+            this.mapAppToolStripMenu.Name = "mapAppToolStripMenu";
+            this.mapAppToolStripMenu.Size = new System.Drawing.Size(450, 70);
+            this.mapAppToolStripMenu.Text = "Map App";
+            this.mapAppToolStripMenu.Click += new System.EventHandler(this.mapAppToolStripMenu_Click);
+            //
             // panelSim
             // 
             this.panelSim.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
@@ -1845,6 +1858,8 @@ namespace AgOpenGPS
             this.boundariesToolStripMenuItem,
             this.headlandToolStripMenuItem,
             this.headlandBuildToolStripMenuItem,
+            this.turnLinesToolStripMenuItem,
+            this.orchardToolStripMenuItem,
             this.tramLinesMenuField,
             this.tramsMultiMenuField,
             this.deleteAppliedToolStripMenuItem,
@@ -1888,9 +1903,33 @@ namespace AgOpenGPS
             this.headlandBuildToolStripMenuItem.Size = new System.Drawing.Size(445, 70);
             this.headlandBuildToolStripMenuItem.Text = "Headland (Build)";
             this.headlandBuildToolStripMenuItem.Click += new System.EventHandler(this.headlandBuildToolStripMenuItem_Click);
-            // 
+            //
+            // turnLinesToolStripMenuItem
+            //
+            this.turnLinesToolStripMenuItem.Font = new System.Drawing.Font("Tahoma", 26.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.turnLinesToolStripMenuItem.Image = global::AgOpenGPS.Properties.Resources.Youturn80;
+            this.turnLinesToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
+            this.turnLinesToolStripMenuItem.Name = "turnLinesToolStripMenuItem";
+            this.turnLinesToolStripMenuItem.Size = new System.Drawing.Size(445, 70);
+            this.turnLinesToolStripMenuItem.Text = "Turn Lines";
+            this.turnLinesToolStripMenuItem.Click += new System.EventHandler(this.turnLinesToolStripMenuItem_Click);
+            //
+            // orchardToolStripMenuItem (F50: the orchard is a FIELD definition - its rows live
+            // with the field - so it belongs next to turn lines, not in the AB-line flyout)
+            //
+            this.orchardToolStripMenuItem.Font = new System.Drawing.Font("Tahoma", 26.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            //the resource is 128 px while the rest of this menu is 64 - unscaled it stretched
+            //the whole submenu, so it goes in at the size the other items use
+            this.orchardToolStripMenuItem.Image = new System.Drawing.Bitmap(
+                global::AgOpenGPS.Properties.Resources.Orchard, new System.Drawing.Size(64, 64));
+            this.orchardToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
+            this.orchardToolStripMenuItem.Name = "orchardToolStripMenuItem";
+            this.orchardToolStripMenuItem.Size = new System.Drawing.Size(445, 70);
+            this.orchardToolStripMenuItem.Text = "Orchard";
+            this.orchardToolStripMenuItem.Click += new System.EventHandler(this.btnOrchard_Click);
+            //
             // tramLinesMenuField
-            // 
+            //
             this.tramLinesMenuField.Font = new System.Drawing.Font("Tahoma", 26.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.tramLinesMenuField.Image = global::AgOpenGPS.Properties.Resources.TramAll;
             this.tramLinesMenuField.Name = "tramLinesMenuField";
@@ -1976,6 +2015,7 @@ namespace AgOpenGPS
             this.flp1.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.flp1.Controls.Add(this.btnNudge);
             this.flp1.Controls.Add(this.btnABDraw);
+            this.flp1.Controls.Add(this.btnSmartAB);
             this.flp1.Controls.Add(this.btnPlusAB);
             this.flp1.Controls.Add(this.btnBuildTracks);
             this.flp1.Controls.Add(this.btnTracksOff);
@@ -2030,9 +2070,32 @@ namespace AgOpenGPS
             this.btnABDraw.TextAlign = System.Drawing.ContentAlignment.TopCenter;
             this.btnABDraw.UseVisualStyleBackColor = false;
             this.btnABDraw.Click += new System.EventHandler(this.btnABDraw_Click);
-            // 
+            //
+            // btnSmartAB
+            //
+            this.btnSmartAB.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.btnSmartAB.BackColor = System.Drawing.Color.Transparent;
+            this.btnSmartAB.BackgroundImage = global::AgOpenGPS.Properties.Resources.SmartAB;
+            this.btnSmartAB.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.btnSmartAB.Enabled = false;
+            this.btnSmartAB.FlatAppearance.BorderColor = System.Drawing.Color.RoyalBlue;
+            this.btnSmartAB.FlatAppearance.BorderSize = 0;
+            this.btnSmartAB.FlatAppearance.CheckedBackColor = System.Drawing.Color.Transparent;
+            this.btnSmartAB.FlatAppearance.MouseDownBackColor = System.Drawing.Color.Transparent;
+            this.btnSmartAB.FlatAppearance.MouseOverBackColor = System.Drawing.Color.Transparent;
+            this.btnSmartAB.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSmartAB.Font = new System.Drawing.Font("Tahoma", 12F);
+            this.btnSmartAB.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            this.btnSmartAB.Location = new System.Drawing.Point(3, 418);
+            this.btnSmartAB.Name = "btnSmartAB";
+            this.btnSmartAB.Size = new System.Drawing.Size(80, 72);
+            this.btnSmartAB.TabIndex = 546;
+            this.btnSmartAB.TextAlign = System.Drawing.ContentAlignment.TopCenter;
+            this.btnSmartAB.UseVisualStyleBackColor = false;
+            this.btnSmartAB.Click += new System.EventHandler(this.btnSmartAB_Click);
+            //
             // btnPlusAB
-            // 
+            //
             this.btnPlusAB.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.btnPlusAB.BackColor = System.Drawing.Color.Transparent;
             this.btnPlusAB.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
@@ -2206,6 +2269,8 @@ namespace AgOpenGPS
             this.btnSnapToPivot.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
             this.btnSnapToPivot.UseVisualStyleBackColor = false;
             this.btnSnapToPivot.Click += new System.EventHandler(this.btnSnapToPivot_Click);
+            this.btnSnapToPivot.MouseDown += new System.Windows.Forms.MouseEventHandler(this.btnSnapToPivot_MouseDown);
+            this.btnSnapToPivot.MouseUp += new System.Windows.Forms.MouseEventHandler(this.btnSnapToPivot_MouseUp);
             // 
             // btnAdjRight
             // 
@@ -2996,6 +3061,7 @@ namespace AgOpenGPS
         public System.Windows.Forms.Timer timerSim;
         public System.Windows.Forms.Button btnSectionMasterManual;
         public System.Windows.Forms.Button btnABDraw;
+        public System.Windows.Forms.Button btnSmartAB;
         public System.Windows.Forms.ToolStripMenuItem menustripLanguage;
         public System.Windows.Forms.Button btnCycleLines;
         private System.Windows.Forms.StatusStrip statusStripLeft;
@@ -3020,6 +3086,7 @@ namespace AgOpenGPS
         public System.Windows.Forms.ToolStripMenuItem steerChartStripMenu;
         private System.Windows.Forms.ToolStripMenuItem webcamToolStrip;
         private System.Windows.Forms.ToolStripMenuItem offsetFixToolStrip;
+        private System.Windows.Forms.ToolStripMenuItem mapAppToolStripMenu;
         private System.Windows.Forms.TableLayoutPanel panelNavigation;
         public System.Windows.Forms.Button btn2D;
         public System.Windows.Forms.Button btn3D;
@@ -3079,6 +3146,8 @@ namespace AgOpenGPS
         private System.Windows.Forms.ToolStripDropDownButton toolStripBtnFieldTools;
         private System.Windows.Forms.ToolStripMenuItem boundariesToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem headlandToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem turnLinesToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem orchardToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem headlandBuildToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem tramLinesMenuField;
         private System.Windows.Forms.ToolStripMenuItem flagByLatLonToolStripMenuItem;

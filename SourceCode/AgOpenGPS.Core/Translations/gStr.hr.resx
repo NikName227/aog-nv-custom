@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -812,6 +812,18 @@
   <data name="gsPasses" xml:space="preserve">
     <value>Prohodi</value>
   </data>
+  <data name="gsManualZone" xml:space="preserve">
+    <value>Ručna zona — vozi crtkani prolaz za nastavak</value>
+  </data>
+  <data name="gsDriveForward" xml:space="preserve">
+    <value>VOZI NAPRIJED</value>
+  </data>
+  <data name="gsDriveReverse" xml:space="preserve">
+    <value>VOZI UNATRAG</value>
+  </data>
+  <data name="gsSelectLineFirst" xml:space="preserve">
+    <value>Odaberi referentnu AB liniju</value>
+  </data>
   <data name="gsPastEndOfCurve" xml:space="preserve">
     <value>Prelaz kraja krive</value>
   </data>
@@ -1116,7 +1128,7 @@ KORIŠTENJE NA VLASTITU ODGOVORNOST.</value>
     <value>Mašina levo</value>
   </data>
   <data name="gsToolOffset" xml:space="preserve">
-    <value>Pomeraj mašine</value>
+    <value>Pomak priključka</value>
   </data>
   <data name="gsToolRight" xml:space="preserve">
     <value>Mašina desno</value>
@@ -1231,5 +1243,860 @@ KORIŠTENJE NA VLASTITU ODGOVORNOST.</value>
   </data>
   <data name="v_AboutIntro" xml:space="preserve">
     <value>https://www.youtube.com/watch?v=iN2cZ8avHag</value>
+  </data>
+  <data name="gsBoundaryFromGeoportal" xml:space="preserve">
+    <value>Granica iz Geoportala</value>
+  </data>
+  <data name="gsCadastralParcels" xml:space="preserve">
+    <value>Katastarske čestice</value>
+  </data>
+  <data name="gsRefreshParcels" xml:space="preserve">
+    <value>Osvježi čestice</value>
+  </data>
+  <data name="gsGoToPosition" xml:space="preserve">
+    <value>Na poziciju</value>
+  </data>
+  <data name="gsMarkParcel" xml:space="preserve">
+    <value>Označi parcelu</value>
+  </data>
+  <data name="gsClearSelection" xml:space="preserve">
+    <value>Očisti odabir</value>
+  </data>
+  <data name="gsLoadingParcels" xml:space="preserve">
+    <value>Dohvaćam čestice…</value>
+  </data>
+  <data name="gsParcels" xml:space="preserve">
+    <value>čestica</value>
+  </data>
+  <data name="gsParcelsHidden" xml:space="preserve">
+    <value>Čestice skrivene.</value>
+  </data>
+  <data name="gsNoParcelCache" xml:space="preserve">
+    <value>Nema spremljenih čestica - prvo ih učitaj u Map App-u.</value>
+  </data>
+  <data name="gsParcelsError" xml:space="preserve">
+    <value>Greška kod čestica</value>
+  </data>
+  <data name="gsBackgroundMap" xml:space="preserve">
+    <value>Pozadinska karta</value>
+  </data>
+  <data name="gsMapSource" xml:space="preserve">
+    <value>Izvor karte</value>
+  </data>
+  <data name="gsMapSourceDefault" xml:space="preserve">
+    <value>Zadana vrijednost</value>
+  </data>
+  <data name="gsCustomWmsDgu" xml:space="preserve">
+    <value>Vlastiti WMS (DGU)</value>
+  </data>
+  <data name="gsWmsUrl" xml:space="preserve">
+    <value>WMS URL:</value>
+  </data>
+  <data name="gsParcel" xml:space="preserve">
+    <value>Čestica</value>
+  </data>
+  <data name="gsParcelWfsUrl" xml:space="preserve">
+    <value>WFS URL čestica:</value>
+  </data>
+  <data name="gsApplyAndClose" xml:space="preserve">
+    <value>Primijeni i zatvori</value>
+  </data>
+  <data name="gsUpdatingBackground" xml:space="preserve">
+    <value>Ažuriram pozadinu…</value>
+  </data>
+  <data name="gsLoadingImagery" xml:space="preserve">
+    <value>Učitavam podlogu…</value>
+  </data>
+  <data name="gsBackgroundRemoved" xml:space="preserve">
+    <value>Pozadina maknuta.</value>
+  </data>
+  <data name="gsBackgroundSet" xml:space="preserve">
+    <value>Pozadina postavljena.</value>
+  </data>
+  <data name="gsResolution" xml:space="preserve">
+    <value>Rezolucija:</value>
+  </data>
+  <data name="gsLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="gsHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="gsResolutionNeedsBoundary" xml:space="preserve">
+    <value>Napravi granicu polja za bolju rezoluciju pozadine.</value>
+  </data>
+  <data name="gsMapCaptureFailed" xml:space="preserve">
+    <value>Skidanje nije uspjelo - zadržana prethodna pozadina.</value>
+  </data>
+  <data name="gsAreaTooLarge" xml:space="preserve">
+    <value>Područje preveliko — približi pa ponovo uključi.</value>
+  </data>
+  <data name="gsOpenFieldFirst" xml:space="preserve">
+    <value>Prvo otvori polje za pozadinsku kartu.</value>
+  </data>
+  <data name="gsMakeBoundary" xml:space="preserve">
+    <value>Napravi granicu</value>
+  </data>
+  <data name="gsSaveBoundary" xml:space="preserve">
+    <value>Spremi granicu</value>
+  </data>
+  <data name="gsSelectParcelsFirst" xml:space="preserve">
+    <value>Prvo označi čestice.</value>
+  </data>
+  <data name="gsBoundaryReady" xml:space="preserve">
+    <value>Granica spremna — Spremi za primjenu.</value>
+  </data>
+  <data name="gsBoundarySaved" xml:space="preserve">
+    <value>Granica spremljena.</value>
+  </data>
+  <data name="gsApplyBoundaryQ" xml:space="preserve">
+    <value>Primijeniti granicu na ovo polje?</value>
+  </data>
+  <data name="gsReplaceOuterOpt" xml:space="preserve">
+    <value>Da = Zamijeni vanjsku granicu</value>
+  </data>
+  <data name="gsNewFieldOpt" xml:space="preserve">
+    <value>Ne = Kreiraj novo polje iz granice</value>
+  </data>
+  <data name="gsStartFixOutsideWarning" xml:space="preserve">
+    <value>Početna točka je izvan granice. Preporuča se kreiranje novog polja.</value>
+  </data>
+  <data name="gsAddBridge" xml:space="preserve">
+    <value>Dodaj most</value>
+  </data>
+  <data name="gsBridgeClickFirst" xml:space="preserve">
+    <value>Klikni prvu točku mosta.</value>
+  </data>
+  <data name="gsBridgeClickSecond" xml:space="preserve">
+    <value>Klikni drugu točku mosta.</value>
+  </data>
+  <data name="gsBridgeAdded" xml:space="preserve">
+    <value>Most dodan.</value>
+  </data>
+  <data name="gsMarkPoint" xml:space="preserve">
+    <value>Označi točku</value>
+  </data>
+  <data name="gsMovePoint" xml:space="preserve">
+    <value>Pomakni točku</value>
+  </data>
+  <data name="gsFine" xml:space="preserve">
+    <value>Fino</value>
+  </data>
+  <data name="gsCoarse" xml:space="preserve">
+    <value>Grubo</value>
+  </data>
+  <data name="gsStep" xml:space="preserve">
+    <value>Korak</value>
+  </data>
+  <data name="gsAddPoint" xml:space="preserve">
+    <value>Dodaj točku</value>
+  </data>
+  <data name="gsDeletePoint" xml:space="preserve">
+    <value>Obriši točku</value>
+  </data>
+  <data name="gsUndo" xml:space="preserve">
+    <value>Poništi</value>
+  </data>
+  <data name="gsEditBoundary" xml:space="preserve">
+    <value>Uredi granicu</value>
+  </data>
+  <data name="gsAddObstacle" xml:space="preserve">
+    <value>Dodaj prepreku</value>
+  </data>
+  <data name="gsDeleteObstacle" xml:space="preserve">
+    <value>Obriši prepreku</value>
+  </data>
+  <data name="gsObstacleNeedsBoundary" xml:space="preserve">
+    <value>Prvo napravi ili učitaj granicu.</value>
+  </data>
+  <data name="gsObstacleOutside" xml:space="preserve">
+    <value>Prepreka mora biti unutar granice i ne smije se preklapati s drugima.</value>
+  </data>
+  <data name="gsRadius" xml:space="preserve">
+    <value>Radijus</value>
+  </data>
+  <data name="gsAdd" xml:space="preserve">
+    <value>Dodaj</value>
+  </data>
+  <data name="gsMake" xml:space="preserve">
+    <value>Napravi</value>
+  </data>
+  <data name="gsSave" xml:space="preserve">
+    <value>Spremi</value>
+  </data>
+  <data name="gsObstacle" xml:space="preserve">
+    <value>Prepreka</value>
+  </data>
+  <data name="gsBoundaryGroup" xml:space="preserve">
+    <value>Granica</value>
+  </data>
+  <data name="gsSmartAB" xml:space="preserve">
+    <value>Smart AB</value>
+  </data>
+  <data name="gsActiveOperation" xml:space="preserve">
+    <value>Aktivna operacija</value>
+  </data>
+  <data name="gsEdit" xml:space="preserve">
+    <value>Uredi</value>
+  </data>
+  <data name="gsCurveByBoundary" xml:space="preserve">
+    <value>Krivulja po granici</value>
+  </data>
+  <data name="gsCheckOutline" xml:space="preserve">
+    <value>Provjeri odstupanje od granice</value>
+  </data>
+  <data name="gsMeasure" xml:space="preserve">
+    <value>Mjerenje</value>
+  </data>
+  <data name="gsSaved" xml:space="preserve">
+    <value>Spremljeno</value>
+  </data>
+  <data name="gsNew" xml:space="preserve">
+    <value>Novo</value>
+  </data>
+  <data name="gsName" xml:space="preserve">
+    <value>Naziv</value>
+  </data>
+  <data name="gsPointOnBoundary" xml:space="preserve">
+    <value>točka na granici</value>
+  </data>
+  <data name="gsFreePoint" xml:space="preserve">
+    <value>slobodna točka</value>
+  </data>
+  <data name="gsTurnLimitLines" xml:space="preserve">
+    <value>Linije okretanja</value>
+  </data>
+  <data name="gsActivateTurn" xml:space="preserve">
+    <value>Aktiviraj okretanje</value>
+  </data>
+  <data name="gsAutomaticTurn" xml:space="preserve">
+    <value>Automatski okret</value>
+  </data>
+  <data name="gsTurnAfterStop" xml:space="preserve">
+    <value>Okret nakon zaustavljanja</value>
+  </data>
+  <data name="gsAddLine" xml:space="preserve">
+    <value>Dodaj liniju</value>
+  </data>
+  <data name="gsDeleteLine" xml:space="preserve">
+    <value>Obriši liniju</value>
+  </data>
+  <data name="gsKTurnPrimary" xml:space="preserve">
+    <value>K-okret primarno</value>
+  </data>
+  <data name="gsCombinedUK" xml:space="preserve">
+    <value>Kombinirano U/K</value>
+  </data>
+  <data name="gsTurnRadiusInfo" xml:space="preserve">
+    <value>Radijus okretanja</value>
+  </data>
+  <data name="gsParameters" xml:space="preserve">
+    <value>Parametri</value>
+  </data>
+  <data name="gsMapView" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="gsTurnStyleK" xml:space="preserve">
+    <value>K-okret</value>
+  </data>
+  <data name="gsTurnStyleU" xml:space="preserve">
+    <value>U-okret</value>
+  </data>
+  <data name="gsTurnStyleRS" xml:space="preserve">
+    <value>RS (uskoro)</value>
+  </data>
+  <data name="gsExitRadius" xml:space="preserve">
+    <value>Izlazni radijus</value>
+  </data>
+  <data name="gsEntryRadius" xml:space="preserve">
+    <value>Ulazni radijus</value>
+  </data>
+  <data name="gsEntryStartDist" xml:space="preserve">
+    <value>Početak ulaza (m prije linije)</value>
+  </data>
+  <data name="gsEntryAngle" xml:space="preserve">
+    <value>Kut ulaza (°)</value>
+  </data>
+  <data name="gsTransitionRadius" xml:space="preserve">
+    <value>Radijus prijelaza</value>
+  </data>
+  <data name="gsMinTurnRadius" xml:space="preserve">
+    <value>Min. radijus</value>
+  </data>
+  <data name="gsBorderLineSecondPoint" xml:space="preserve">
+    <value>Klikni drugu tocku</value>
+  </data>
+  <data name="gsTurnLinesUnsaved" xml:space="preserve">
+    <value>Turn linije su promijenjene. Spremiti?</value>
+  </data>
+  <data name="gsZoneOrderRead" xml:space="preserve">
+    <value>Zone:</value>
+  </data>
+  <data name="gsTriggerTolerance" xml:space="preserve">
+    <value>Tolerancija okidanja (m)</value>
+  </data>
+  <data name="gsTriggerTolBefore" xml:space="preserve">
+    <value>Tolerancija prije (m)</value>
+  </data>
+  <data name="gsTriggerTolAfter" xml:space="preserve">
+    <value>Tolerancija poslije (m)</value>
+  </data>
+  <data name="gsBndOffsetExtra" xml:space="preserve">
+    <value>Dodatni odmak od granice (m)</value>
+  </data>
+  <data name="gsOvershootDist" xml:space="preserve">
+    <value>Overshoot udaljenost (m)</value>
+  </data>
+  <data name="gsUTurnFits" xml:space="preserve">
+    <value>U-okret stane</value>
+  </data>
+  <data name="gsKTurnOnly" xml:space="preserve">
+    <value>samo K-okret</value>
+  </data>
+  <data name="gsTurnLinesSaved" xml:space="preserve">
+    <value>Linije okretanja spremljene</value>
+  </data>
+  <data name="gsTurnLineHint" xml:space="preserve">
+    <value>Linija = dokle kotači smiju ići pri okretu (put dozvoljen)</value>
+  </data>
+  <data name="gsRowByRow" xml:space="preserve">
+    <value>Red po red</value>
+  </data>
+  <data name="gsZonesSkip" xml:space="preserve">
+    <value>Zone (preskok)</value>
+  </data>
+  <data name="gsContour" xml:space="preserve">
+    <value>Kontura</value>
+  </data>
+  <data name="gsGeneratePlan" xml:space="preserve">
+    <value>Generiraj plan</value>
+  </data>
+  <data name="gsPlanExists" xml:space="preserve">
+    <value>Plan prolaza postoji</value>
+  </data>
+  <data name="gsFinish" xml:space="preserve">
+    <value>Završi</value>
+  </data>
+  <data name="gsSmartCurve" xml:space="preserve">
+    <value>Smart Krivulja</value>
+  </data>
+  <data name="gsAllowedDev" xml:space="preserve">
+    <value>Dozvoljeno odstupanje od granice</value>
+  </data>
+  <data name="gsManualPasses" xml:space="preserve">
+    <value>Ručno dodavanje prolaza</value>
+  </data>
+  <data name="gsFollowPlan" xml:space="preserve">
+    <value>Prati plan</value>
+  </data>
+  <data name="gsZoneWidth" xml:space="preserve">
+    <value>Širina zone</value>
+  </data>
+  <data name="gsPassesPerZone" xml:space="preserve">
+    <value>prohoda po zoni</value>
+  </data>
+  <data name="gsNoPlanHint" xml:space="preserve">
+    <value>Treba granica i aktivna AB linija ili krivulja</value>
+  </data>
+  <data name="gsInsideHeadland" xml:space="preserve">
+    <value>Unutar uvrtina</value>
+  </data>
+  <data name="gsAddPath" xml:space="preserve">
+    <value>Dodaj prolaz</value>
+  </data>
+  <data name="gsDeletePath" xml:space="preserve">
+    <value>Obriši prolaz</value>
+  </data>
+  <data name="gsBack" xml:space="preserve">
+    <value>Natrag</value>
+  </data>
+  <data name="gsResetPath" xml:space="preserve">
+    <value>Reset prolaza</value>
+  </data>
+  <data name="gsResetPathConfirm" xml:space="preserve">
+    <value>Resetirati odrađene prolaze ovog plana? Geometrija plana ostaje.</value>
+  </data>
+  <data name="gsDefineTurnBounds" xml:space="preserve">
+    <value>Prvo definiraj granice okretanja (Map pogled: dvije turn linije + granica polja)</value>
+  </data>
+  <data name="gsOrchard" xml:space="preserve">
+    <value>Voćnjak</value>
+  </data>
+  <data name="gsOrchardPlanner" xml:space="preserve">
+    <value>Planer voćnjaka</value>
+  </data>
+  <data name="gsNewOrchardPlanting" xml:space="preserve">
+    <value>Novi voćnjak (sadnja)</value>
+  </data>
+  <data name="gsNewOrchardPlantingLayoutCaps" xml:space="preserve">
+    <value>NOVI VOĆNJAK - raspored sadnje</value>
+  </data>
+  <data name="gsOrchardPlan" xml:space="preserve">
+    <value>Plan voćnjaka</value>
+  </data>
+  <data name="gsOrchardModePlanInfo" xml:space="preserve">
+    <value>Način voćnjak: plan = redovi + postavke alata</value>
+  </data>
+  <data name="gsFixedOrchardRowNoNudge" xml:space="preserve">
+    <value>Fiksni red voćnjaka - bez pomaka</value>
+  </data>
+  <data name="gsOrchPathMode" xml:space="preserve">
+    <value>Način obrade</value>
+  </data>
+  <data name="gsOrchPathOnePass" xml:space="preserve">
+    <value>Jedan prolaz (sredina međureda)</value>
+  </data>
+  <data name="gsOrchPathMultiPass" xml:space="preserve">
+    <value>Više prolaza (po međuredu)</value>
+  </data>
+  <data name="gsOrchPathOnRow" xml:space="preserve">
+    <value>Po redu (sadnja)</value>
+  </data>
+  <data name="gsOrchWorkMode" xml:space="preserve">
+    <value>Način rada</value>
+  </data>
+  <data name="gsOrchWorkCenter" xml:space="preserve">
+    <value>Sredina</value>
+  </data>
+  <data name="gsOrchWorkLeft" xml:space="preserve">
+    <value>Lijevo</value>
+  </data>
+  <data name="gsOrchWorkRight" xml:space="preserve">
+    <value>Desno</value>
+  </data>
+<data name="gsOrchTreeWidth" xml:space="preserve">
+    <value>Sigurna širina stabla (m)</value>
+  </data>
+  <data name="gsOrchMaxSteerAngle" xml:space="preserve">
+    <value>Najveći kut skretanja u redu (°)</value>
+  </data>
+  <data name="gsOrchMaxSteerAngleOff" xml:space="preserve">
+    <value>0 = isključeno</value>
+  </data>
+  <data name="gsOrchSteerLimitBtn" xml:space="preserve">
+    <value>Zona limita&#13;&#10;skretanja</value>
+  </data>
+  <data name="gsOrchSteerLimit" xml:space="preserve">
+    <value>Limit skretanja</value>
+  </data>
+  <data name="gsOrchLimitMinPoints" xml:space="preserve">
+    <value>Limit skretanja treba najmanje 4 točke</value>
+  </data>
+  <data name="gsOrchLimitNoField" xml:space="preserve">
+    <value>Nema granice polja ni redova za postavljanje limita</value>
+  </data>
+  <data name="gsOrchNoFixSteerOff" xml:space="preserve">
+    <value>Autosteer ISKLJUČEN - nema RTK fixa</value>
+  </data>
+  <data name="gsOrchNoFixNoSteer" xml:space="preserve">
+    <value>U voćnjaku autosteer radi samo uz RTK fix</value>
+  </data>
+<data name="gsOrchCenterFirst" xml:space="preserve">
+    <value>Prvo srednji prolaz (neparan broj prolaza)</value>
+  </data>
+<data name="gsOrchPlanterBehind" xml:space="preserve">
+    <value>Sadilica iza zadnje osovine (m)</value>
+  </data>
+  <data name="gsOrchName" xml:space="preserve">
+    <value>Naziv</value>
+  </data>
+  <data name="gsOrchLegend" xml:space="preserve">
+    <value>Legenda</value>
+  </data>
+  <data name="gsOrchLegRow" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="gsOrchLegMid" xml:space="preserve">
+    <value>Sredina</value>
+  </data>
+  <data name="gsOrchLegTree" xml:space="preserve">
+    <value>Stablo</value>
+  </data>
+  <data name="gsOrchFine" xml:space="preserve">
+    <value>Fino</value>
+  </data>
+  <data name="gsOrchCoarse" xml:space="preserve">
+    <value>Grubo</value>
+  </data>
+  <data name="gsOrchMeasure" xml:space="preserve">
+    <value>Mjeri</value>
+  </data>
+  <data name="gsOrchAddPoint" xml:space="preserve">
+    <value>Dodaj točku</value>
+  </data>
+  <data name="gsOrchDeletePoint" xml:space="preserve">
+    <value>Briši točku</value>
+  </data>
+  <data name="gsOrchImportKml" xml:space="preserve">
+    <value>Uvezi KML</value>
+  </data>
+  <data name="gsOrchRecordRow" xml:space="preserve">
+    <value>Snimi red</value>
+  </data>
+  <data name="gsOrchRecordStop" xml:space="preserve">
+    <value>STOP snim.</value>
+  </data>
+  <data name="gsOrchNewRow" xml:space="preserve">
+    <value>Novi red</value>
+  </data>
+  <data name="gsOrchEditRow" xml:space="preserve">
+    <value>Uredi red</value>
+  </data>
+  <data name="gsOrchDelRow" xml:space="preserve">
+    <value>Briši</value>
+  </data>
+  <data name="gsOrchGenRowSpace" xml:space="preserve">
+    <value>Razmak redova (m)</value>
+  </data>
+  <data name="gsOrchGenTreeSpace" xml:space="preserve">
+    <value>Razmak sadnica (m)</value>
+  </data>
+  <data name="gsOrchGenHeadland" xml:space="preserve">
+    <value>Uvratina - kraj reda (m)</value>
+  </data>
+  <data name="gsOrchGenSetback" xml:space="preserve">
+    <value>Sadnica do granice (m)</value>
+  </data>
+  <data name="gsOrchGenStagger" xml:space="preserve">
+    <value>Cik-cak redovi (pola razmaka)</value>
+  </data>
+  <data name="gsOrchGenLine" xml:space="preserve">
+    <value>1 - Nacrtaj liniju</value>
+  </data>
+  <data name="gsOrchGenerate" xml:space="preserve">
+    <value>2 - Generiraj</value>
+  </data>
+  <data name="gsOrchClose" xml:space="preserve">
+    <value>Zatvori</value>
+  </data>
+  <data name="gsOrchPathTwoPass" xml:space="preserve">
+    <value>Dva prolaza (kraj stabala)</value>
+  </data>
+  <data name="gsOrchImplementSide" xml:space="preserve">
+    <value>Strana stroja</value>
+  </data>
+  <data name="gsOrchFilterCap" xml:space="preserve">
+    <value>Filtriraj red</value>
+  </data>
+  <data name="gsOrchThin" xml:space="preserve">
+    <value>Prorijedi (m)</value>
+  </data>
+  <data name="gsOrchSmoothLbl" xml:space="preserve">
+    <value>Zagladi</value>
+  </data>
+  <data name="gsOrchFilterApply" xml:space="preserve">
+    <value>Primijeni filtar</value>
+  </data>
+  <data name="gsOrchPassCount" xml:space="preserve">
+    <value>Broj prolaza (0 = auto)</value>
+  </data>
+  <data name="gsOrchPassCountMin" xml:space="preserve">
+    <value>broj prolaza >= 3</value>
+  </data>
+  <data name="gsOrchTree" xml:space="preserve">
+    <value>Stablo</value>
+  </data>
+  <data name="gsOrchDeleteLastTree" xml:space="preserve">
+    <value>Obriši zadnje stablo</value>
+  </data>
+  <data name="gsOrchTreeMinDist" xml:space="preserve">
+    <value>Min razmak stabala (m)</value>
+  </data>
+  <data name="gsOrchKeyTrigger" xml:space="preserve">
+    <value>Tipka okidač</value>
+  </data>
+  <data name="gsOrchPressKey" xml:space="preserve">
+    <value>pritisni tipku...</value>
+  </data>
+  <data name="gsOrchRefLong" xml:space="preserve">
+    <value>naprijed/nazad od osovine</value>
+  </data>
+  <data name="gsOrchEditTrees" xml:space="preserve">
+    <value>Uredi stabla</value>
+  </data>
+  <data name="gsOrchRecNeedTwo" xml:space="preserve">
+    <value>Trebaju dva prolaza - odvezi obje strane reda</value>
+  </data>
+  <data name="gsOrchRecTooMany" xml:space="preserve">
+    <value>Snimljeno vise od dva prolaza - odbaci red i snimi ponovno</value>
+  </data>
+  <data name="gsOrchRecNoOverlap" xml:space="preserve">
+    <value>Prolazi se gotovo ne preklapaju - to nije jedan red</value>
+  </data>
+  <data name="gsOrchRecNoLine" xml:space="preserve">
+    <value>Iz ovih prolaza se ne moze izgraditi linija</value>
+  </data>
+  <data name="gsOrchRecNewRow" xml:space="preserve">
+    <value>Novi red</value>
+  </data>
+  <data name="gsOrchRecFinishRow" xml:space="preserve">
+    <value>Zavrsi red</value>
+  </data>
+  <data name="gsOrchRecDiscardRow" xml:space="preserve">
+    <value>Odbaci red</value>
+  </data>
+  <data name="gsOrchRecSection" xml:space="preserve">
+    <value>Sekcija</value>
+  </data>
+  <data name="gsOrchRecStatusIdle" xml:space="preserve">
+    <value>Spremno - pritisni Novi red</value>
+  </data>
+  <data name="gsOrchTrees" xml:space="preserve">
+    <value>stabala</value>
+  </data>
+  <data name="gsOrchRecPass" xml:space="preserve">
+    <value>Prolaz</value>
+  </data>
+  <data name="gsOrchRecDriveFirst" xml:space="preserve">
+    <value>Odvezi jednu stranu reda, pa drugu</value>
+  </data>
+  <data name="gsOrchAddedInSegment" xml:space="preserve">
+    <value>Tocka dodana u liniju</value>
+  </data>
+  <data name="gsOrchAddedAtStart" xml:space="preserve">
+    <value>Tocka dodana na pocetak</value>
+  </data>
+  <data name="gsOrchAddedAtEnd" xml:space="preserve">
+    <value>Tocka dodana na kraj</value>
+  </data>
+  <data name="gsOrchStateNew" xml:space="preserve">
+    <value>Novi</value>
+  </data>
+  <data name="gsOrchStateRecording" xml:space="preserve">
+    <value>Snimanje</value>
+  </data>
+  <data name="gsOrchStatePause" xml:space="preserve">
+    <value>Pauza</value>
+  </data>
+  <data name="gsOrchStateSaved" xml:space="preserve">
+    <value>Spremljeno</value>
+  </data>
+  <data name="gsMinUTurn" xml:space="preserve">
+    <value>Min U-okret</value>
+  </data>
+  <data name="gsStartInterRow" xml:space="preserve">
+    <value>Početni međured</value>
+  </data>
+  <data name="gsInterRow" xml:space="preserve">
+    <value>Međured</value>
+  </data>
+  <data name="gsOrchardSeqFallback" xml:space="preserve">
+    <value>Preusko za min U-okret - plan ide red po red</value>
+  </data>
+  <data name="gsRows" xml:space="preserve">
+    <value>Redovi</value>
+  </data>
+  <data name="gsOrchardPasses" xml:space="preserve">
+    <value>Izvedeni prolazi</value>
+  </data>
+  <data name="gsStartFrom" xml:space="preserve">
+    <value>Kreni od</value>
+  </data>
+  <data name="gsPass" xml:space="preserve">
+    <value>Prolaz</value>
+  </data>
+  <data name="gsApply" xml:space="preserve">
+    <value>Primijeni</value>
+  </data>
+  <data name="gsMinTurnRadiusIs" xml:space="preserve">
+    <value>min radijus okreta je</value>
+  </data>
+  <data name="gsPlanMode" xml:space="preserve">
+    <value>Način plana</value>
+  </data>
+  <data name="gsAutoZones" xml:space="preserve">
+    <value>Automatska podjela</value>
+  </data>
+  <data name="gsDeleteAllPoints" xml:space="preserve">
+    <value>Obriši sve</value>
+  </data>
+  <data name="gsNoZonesRowByRow" xml:space="preserve">
+    <value>Red po red - bez zona</value>
+  </data>
+  <data name="gsZonesAddedByRule" xml:space="preserve">
+    <value>zona dodano (najveći pomak kraja)</value>
+  </data>
+  <data name="gsTurnOffset" xml:space="preserve">
+    <value>Odmak</value>
+  </data>
+  <data name="gsTurnLinesAuto" xml:space="preserve">
+    <value>Linije okretanja napravljene iz prve AB linije - po potrebi podesi odmak</value>
+  </data>
+  <data name="gsMaxEndStep" xml:space="preserve">
+    <value>Najveći pomak kraja (m)</value>
+  </data>
+  <data name="gsHeadlandTotal" xml:space="preserve">
+    <value>Uvratina</value>
+  </data>
+  <data name="gsPlanSynced" xml:space="preserve">
+    <value>Plan usklađen: {0} prolaza označeno kao odrađeno</value>
+  </data>
+  <data name="gsTailExtra" xml:space="preserve">
+    <value>Ravni dio na novom redu: dodatak (m, -1 = isključeno)</value>
+  </data>
+  <data name="gsTailAngle" xml:space="preserve">
+    <value>Ravni dio: najveći kut (°)</value>
+  </data>
+  <data name="gsLastUNone" xml:space="preserve">
+    <value>Zadnji U okret: još nije izgrađen</value>
+  </data>
+  <data name="gsLastUApplied" xml:space="preserve">
+    <value>Zadnji U: primijenjeni overshoot</value>
+  </data>
+  <data name="gsLastUAsked" xml:space="preserve">
+    <value>zadano</value>
+  </data>
+  <data name="gsLastUTail" xml:space="preserve">
+    <value>Ravni dio na novom redu:</value>
+  </data>
+  <data name="gsOffsetRight" xml:space="preserve">
+    <value>Bočni pomak, desni okret (m)</value>
+  </data>
+  <data name="gsOffsetLeft" xml:space="preserve">
+    <value>Bočni pomak, lijevi okret (m)</value>
+  </data>
+  <data name="gsSteerRate" xml:space="preserve">
+    <value>Brzina zakreta volana (°/s)</value>
+  </data>
+  <data name="gsLeadTime" xml:space="preserve">
+    <value>Vrijeme pretkazivanja (s)</value>
+  </data>
+  <data name="gsLastUInfo2" xml:space="preserve">
+    <value>prijelaz</value>
+  </data>
+  <data name="gsLastUWidth" xml:space="preserve">
+    <value>čisti U treba</value>
+  </data>
+  <data name="gsTurnHintU2" xml:space="preserve">
+    <value>Bočni pomak iznad 0: ulaz cilja preko novog reda, ispod 0: unutar njega; putanja se zatim vraća na red. Brzina volana i vrijeme pretkazivanja opisuju traktor: iz njih se gradi putanja okreta i vođenje u okretu.</value>
+  </data>
+  <data name="gsCalibTab" xml:space="preserve">
+    <value>Kalibracija</value>
+  </data>
+  <data name="gsSelfLearn" xml:space="preserve">
+    <value>Self learning bočnog pomaka</value>
+  </data>
+  <data name="gsTeachStart" xml:space="preserve">
+    <value>Teach</value>
+  </data>
+  <data name="gsStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="gsTeachHint" xml:space="preserve">
+    <value>Vozi ravno 3-6 km/h, oko 20 m slobodno naprijed, pa pritisni Teach. Traje 9 sekundi.</value>
+  </data>
+  <data name="gsTeachRunning" xml:space="preserve">
+    <value>Teach traje: {0} %</value>
+  </data>
+  <data name="gsTeachFail" xml:space="preserve">
+    <value>Teach nije dovršen (brzina mora ostati između 1,5 i 9 km/h) - vrijednosti nisu promijenjene.</value>
+  </data>
+  <data name="gsTeachResult" xml:space="preserve">
+    <value>Izmjereno: {0} °/s, {1} s. Skretanje prema modelu: {2}. OK sprema.</value>
+  </data>
+  <data name="gsTeachUnsure" xml:space="preserve">
+    <value>Izmjereno, ali traktor jedva da je skretao - ponovi na tvrđoj podlozi. Vrijednosti nisu promijenjene.</value>
+  </data>
+  <data name="gsRadiusTitle" xml:space="preserve">
+    <value>Radius check</value>
+  </data>
+  <data name="gsRadiusStart" xml:space="preserve">
+    <value>Start (zaključaj kut)</value>
+  </data>
+  <data name="gsRadiusHint" xml:space="preserve">
+    <value>Okreni volan (do oko {0}°), vozi 2-6 km/h, pritisni Start. Odvozi barem 2/3 kruga, pa Stop.</value>
+  </data>
+  <data name="gsRadiusLive" xml:space="preserve">
+    <value>Kut volana sada: {0}°</value>
+  </data>
+  <data name="gsRadiusProgress" xml:space="preserve">
+    <value>Držim {0}° - odvoženo kruga: {1} %</value>
+  </data>
+  <data name="gsRadiusRow" xml:space="preserve">
+    <value>{0}°: model {1} m, izmjereno {2} m ({3} %)</value>
+  </data>
+  <data name="gsRadiusUnreliable" xml:space="preserve">
+    <value>nepouzdano</value>
+  </data>
+  <data name="gsRadiusNote" xml:space="preserve">
+    <value>Unutar oko 5 % je u redu. Inače ispravi tablicu kuta u kontroleru volana.</value>
+  </data>
+  <data name="gsRadiusNeedAngle" xml:space="preserve">
+    <value>Nije pokrenuto: okreni volan barem 5° i vozi 1,5-9 km/h.</value>
+  </data>
+  <data name="gsLearnAskTitle" xml:space="preserve">
+    <value>Navoz na red</value>
+  </data>
+  <data name="gsLearnSideRight" xml:space="preserve">
+    <value>desno</value>
+  </data>
+  <data name="gsLearnSideLeft" xml:space="preserve">
+    <value>lijevo</value>
+  </data>
+  <data name="gsLearnPast" xml:space="preserve">
+    <value>preko</value>
+  </data>
+  <data name="gsLearnShort" xml:space="preserve">
+    <value>prije</value>
+  </data>
+  <data name="gsLearnAskMsg" xml:space="preserve">
+    <value>U okreti {0}: priključak dolazi {1} cm {2} reda. Promijeniti bočni pomak s {3} m na {4} m?</value>
+  </data>
+  <data name="gsCalLive" xml:space="preserve">
+    <value>Volan {0}°    Brzina {1} km/h</value>
+  </data>
+  <data name="gsRadiusWhyShort" xml:space="preserve">
+    <value>nepouzdano: samo {0} % kruga</value>
+  </data>
+  <data name="gsRadiusWhyAngle" xml:space="preserve">
+    <value>nepouzdano: kut se pomicao</value>
+  </data>
+  <data name="gsRadiusWhyGps" xml:space="preserve">
+    <value>nepouzdano: GPS</value>
+  </data>
+  <data name="gsSteerAccel" xml:space="preserve">
+    <value>Ubrzanje volana (°/s²)</value>
+  </data>
+  <data name="gsFbFilter" xml:space="preserve">
+    <value>Filtar ispravka (s, 0 = isključeno)</value>
+  </data>
+  <data name="gsSGroup" xml:space="preserve">
+    <value>Povratak na red (S)</value>
+  </data>
+  <data name="gsSMaxAngle" xml:space="preserve">
+    <value>Najveći kut kotača (°)</value>
+  </data>
+  <data name="gsSSteerRate" xml:space="preserve">
+    <value>Najveća brzina volana (°/s)</value>
+  </data>
+  <data name="gsSMinOffset" xml:space="preserve">
+    <value>Bez S ispod pomaka (m)</value>
+  </data>
+  <data name="gsTurnStyleUK" xml:space="preserve">
+    <value>U/K okret</value>
+  </data>
+  <data name="gsKPauseOpt" xml:space="preserve">
+    <value>K okret: primanje volana u izlazu / rikvercu = pauza</value>
+  </data>
+  <data name="gsKPauseHud" xml:space="preserve">
+    <value>PAUZA - ručno</value>
+  </data>
+  <data name="gsKManualRev" xml:space="preserve">
+    <value>RIKVERC RUČNO</value>
+  </data>
+  <data name="gsLastApproach" xml:space="preserve">
+    <value>Prilaz</value>
+  </data>
+  <data name="gsLearnReset" xml:space="preserve">
+    <value>Resetiraj učenje</value>
+  </data>
+  <data name="gsLearnResetAsk" xml:space="preserve">
+    <value>Učenje bočnog pomaka kreće ispočetka, od prvog okreta. Sam pomak ostaje. Nastaviti?</value>
+  </data>
+  <data name="gsTrailExtra" xml:space="preserve">
+    <value>vučeni</value>
+  </data>
+  <data name="gsLearnedTurns" xml:space="preserve">
+    <value>naučeno L | D</value>
   </data>
 </root>

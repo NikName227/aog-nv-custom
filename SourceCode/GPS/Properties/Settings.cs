@@ -31,6 +31,24 @@ namespace AgOpenGPS.Properties
         public Size setWindow_MapBndSize = new Size(1022, 742);
         public Size setWindow_BingMapSize = new Size(965, 700);
         public int setWindow_BingZoom = 15;
+
+        // ===== APP MAP (background map source) =====
+        // 0 = Default (Bing, as in AOG), 1 = Google satellite, 2 = Custom WMS (default: DGU Geoportal)
+        public int setMap_appMapMode = 0;
+        // Empty = use the single default from GeoportalWmsProvider.DefaultBaseUrl (one source of
+        // truth). Map App prefills the textbox with that default on first run; once the user edits
+        // and saves, their URL is stored here. Change the default link in DefaultBaseUrl only.
+        public string setMap_customWmsUrl = "";
+
+        // Cadastral parcels (HR): WFS vector endpoint + whether to draw parcel lines on the map
+        public string setMap_parcelWfsUrl = "https://api.uredjenazemlja.hr/services/inspire/cp/wfs";
+        public bool setMap_showParcelsOnMain = true;
+
+        // Background capture quality: false = Low (1536 px, JPEG 75), true = High (4096 px,
+        // JPEG 88). Low is the default - High is a deliberate press, because it downloads a lot
+        // more. Only usable once the field has a boundary to frame the capture by.
+        public bool setMap_captureHighQuality = false;
+
         public Point setWindow_QuickABLocation = new Point(100, 100);
         public Size setWindow_gridSize = new Size(400, 400);
         public Point setWindow_gridLocation = new Point(20, 20);
@@ -47,6 +65,9 @@ namespace AgOpenGPS.Properties
         public bool setMenu_isLightbarNotSteerBar = false;
         public bool setDisplay_isDayMode = true;
         public bool setDisplay_isStartFullScreen = false;
+        //F50: keyboard key that marks a tree while recording a row (0 = none). A plugged-in
+        //keypad is easier to hit than the screen while driving.
+        public int setDisplay_orchardTreeKey = 0;
         public bool setDisplay_isKeyboardOn = true;
         public bool setDisplay_isVehicleImage = true;
         public bool setDisplay_isTextureOn = true;
@@ -133,6 +154,38 @@ namespace AgOpenGPS.Properties
         public int set_youSkipWidth = 1;
         public double set_youTurnRadius = 8.1;
         public int set_uTurnStyle = 0;
+
+        // F51 (2026-08-10): everything below up to set_turnTriggerToleranceAfter has MOVED.
+        // Turn shape now lives in the vehicle profile (VehicleSettings.setTurn_*), the trigger
+        // tolerances in the implement profile (ToolSettings.setTurn_*), because they describe
+        // the machine and not the tablet. These fields are kept ONLY so the values a user
+        // already had can be copied across once - see CTurnProfileMigration. Nothing reads
+        // them at runtime any more.
+        public bool set_turnParamsMovedToProfiles = false;
+
+        // REQ 2026-10-11-1: turn master switch + trigger mode (immediate / after stop). The
+        // driver's choice, kept until changed - not tied to a field or an implement.
+        public bool setTurn_isActive = false;
+        public bool setTurn_isAfterStop = false;
+
+        // Turn limit lines (NV custom) — per-vehicle turn shape parameters.
+        // Radii of 0 mean "use the general turn radius (set_youTurnRadius)".
+        public double set_turnK_exitRadius = 8;         // K: exit arc radius
+        public double set_turnK_entryStartDist = 2;     // K: metres before the new line the entry begins (d)
+        public double set_turnK_entryAngle = 40;        // K: entry straight angle to the new line (deg, alpha)
+        public double set_turnK_transitionRadius = 1.0; // K: unused (rigid K - covered by path smoothing)
+        public double set_turnU_exitRadius = 8;         // U: exit (outer) radius R_out
+        public double set_turnU_entryRadius = 8;        // U: entry (inner) radius R_in
+        public double set_turnU_overshootDist = 0.5;    // U: virtual line offset beyond AB (overshoot)
+        // Trigger window, split in two halves (field feedback 2026-07-27). The window is
+        // measured along travel from the turn start: "before" covers the approach (the
+        // pivot has not reached the start yet), "after" covers having driven past it.
+        // Firing early is harmless - the turn path is already built and begins straight
+        // along the current line, so pure pursuit just tracks that lead-in. Firing late
+        // shifts the whole maneuver toward the turn limit line, so "after" stays tight.
+        // The old symmetric field keeps its name so stored user values survive.
+        public double set_turnTriggerTolerance = 3.0;        // window before the start (m)
+        public double set_turnTriggerToleranceAfter = 1.0;   // window past the start (m)
         public double setAS_uTurnSmoothing = 14;
         public double setAS_uTurnCompensation = 1;
         public int setAS_numGuideLines = 10;
@@ -329,6 +382,7 @@ namespace AgOpenGPS.Properties
             dest.set_youSkipWidth = source.set_youSkipWidth;
             dest.set_youTurnRadius = source.set_youTurnRadius;
             dest.set_uTurnStyle = source.set_uTurnStyle;
+            // set_turnK_* / set_turnU_* (NV custom) have no legacy source - keep defaults on migration
             dest.setAS_uTurnSmoothing = source.setAS_uTurnSmoothing;
             dest.setAS_uTurnCompensation = source.setAS_uTurnCompensation;
             dest.setAS_numGuideLines = source.setAS_numGuideLines;

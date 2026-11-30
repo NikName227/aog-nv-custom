@@ -44,6 +44,9 @@ namespace AgOpenGPS
         {
             this.Size = new Size(600, 300);
 
+            //NV F06 feature lock: Geoportal boundary source is an unlockable feature
+            btnGeoportal.Visible = CFeatureLock.IsOn(CFeatureLock.FeatureGeoportal);
+
             //update the list view with real data
             UpdateChart();
 
@@ -431,6 +434,16 @@ namespace AgOpenGPS
             panelChoose.Visible = false;
             panelKML.Visible = false;
             isClosing = true;
+        }
+
+        private void btnGeoportal_Click(object sender, EventArgs e)
+        {
+            panelMain.Visible = false;
+            panelChoose.Visible = false;
+            panelKML.Visible = false;
+            isClosing = true;
+            //Controls routes DialogResult.Yes to FormGeoportalBoundary when this flag is set
+            mf.isGeoportalBoundaryRequested = true;
         }
 
         private void btnBuildBoundaryFromTracks_Click(object sender, EventArgs e)

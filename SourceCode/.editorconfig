@@ -1,5 +1,11 @@
 ﻿[*.cs]
 
+# .gitattributes normalises every text file to LF ("* text=auto") - verified 2026-09-18, 0 of 675
+# tracked files carry CR in git. Without this line the formatter assumes CRLF on Windows, IDE0055
+# fires across the tree, and since Release turns warnings into errors (Directory.Build.props) the
+# Release build fails while Debug passes. That is how a working copy with CRLF hid the problem.
+end_of_line = lf
+
 #### Naming styles ####
 
 # Symbol specifications
@@ -46,6 +52,10 @@ dotnet_diagnostic.CS1690.severity = silent
 
 # IDE0055: Fix formatting
 dotnet_diagnostic.IDE0055.severity = warning
+
+# Object initializers are written inline throughout this codebase; do not
+# require one member per line (IDE0055 is an error in Release builds).
+csharp_new_line_before_members_in_object_initializers = false
 
 # Enable code analysis for *.Designer files that are not actually designer generated
 [{ConfigData,ConfigHelp,ConfigMenu,ConfigModule,ConfigTool,ConfigVehicle,Controls,GUI,NMEA,NTRIPComm,OpenGL,PGN,Position,SaveOpen,Sections,SerialComm,UDP,UDPComm}.Designer.cs]

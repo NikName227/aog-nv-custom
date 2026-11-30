@@ -30,6 +30,12 @@ namespace AgOpenGPS
         //guidance line look ahead
         public double guidanceLookAheadTime = 2;
         public vec2 guidanceLookPos = new vec2(0, 0);
+
+        // turn area state, so leaving/entering it is logged once instead of every fix
+        private bool wasOutOfTurnBounds;
+
+        // same for the after-stop rule being overridden while autosteer is off
+        private bool isAfterStopOverridden;
         public double dualReverseDetectionDistance;
 
         //for heading or Atan2 as camera
@@ -97,6 +103,15 @@ namespace AgOpenGPS
 
         public bool isChangingDirection, isReverseWithIMU;
 
+        //turn limit lines: inside a running maneuver the STOCK direction check is kept - the
+        //filter, the thresholds and the "do nothing while ambiguous" freeze - and only its two
+        //numbers are tightened, so it answers sooner without snapping. The earlier replacement
+        //(anchor + 0.3 m of travel, no filter) decided against fixHeading, which the previous
+        //decision itself sets, and re-decided every 0.3 m: shuttling back and forth flipped the
+        //heading by 180 deg over and over and the steer setpoint jumped with it.
+        private const double turnHeadingStepDist = 0.6;   //never longer than the driver's setting
+        private const double turnFilterGain = 0.4;        //stock is 0.2
+
         private double nowHz = 0, filteredDelta = 0, delta = 0;
 
         public bool isRTK_AlarmOn, isRTK_KillAutosteer;
@@ -142,6 +157,9 @@ namespace AgOpenGPS
 
             //Initialization counter
             startCounter++;
+
+            //F10: fix interval + raw antenna position, before any correction
+            SensorFusionNewFix();
 
             if (!isGPSPositionInitialized)
             {
@@ -338,12 +356,14 @@ namespace AgOpenGPS
                         if (ahrs.imuRoll != 88888)
                         {
                             //change for roll to the right is positive times -1
-                            rollCorrectionDistance = Math.Sin(glm.toRadians((ahrs.imuRoll))) * -vehicle.VehicleConfig.AntennaHeight;
+                            //F10: switch off = AOG's own Sin(roll) * -AntennaHeight (REQ 2026-09-30-1)
+                            rollCorrectionDistance = SensorFusionRollDistance(gpsHeading);
                             correctionDistanceGraph = rollCorrectionDistance;
 
                             pn.fix.easting = (Math.Cos(-gpsHeading) * rollCorrectionDistance) + pn.fix.easting;
                             pn.fix.northing = (Math.Sin(-gpsHeading) * rollCorrectionDistance) + pn.fix.northing;
                         }
+                        else rollCorr.Reset();
 
                         #endregion
 
@@ -359,7 +379,18 @@ namespace AgOpenGPS
                         
                         if ((fd.distanceUser += distanceCurrentStepFix) > 9999) fd.distanceUser = 0;
 
-                        double minFixHeadingDistSquared = minHeadingStepDist * minHeadingStepDist;
+                        //REQ 2026-08-15-5 (2. krug): while a maneuver is actually running the
+                        //heading vector gets a shorter baseline, so the stock direction check
+                        //answers sooner. Never SLOWER than the driver's own setting - min(),
+                        //not a fixed number.
+                        bool turnDirCtx = tnl.IsFeatureOn && yt.isYouTurnBtnOn && ahrs.isReverseOn
+                            && (yt.turnArmed || yt.isYouTurnTriggered || yt.turnOvershot);
+
+                        double headingStepDist = turnDirCtx
+                            ? Math.Min(minHeadingStepDist, turnHeadingStepDist)
+                            : minHeadingStepDist;
+
+                        double minFixHeadingDistSquared = headingStepDist * headingStepDist;
                         fixToFixHeadingDistance = 0;
 
                         for (int i = 0; i < totalFixSteps; i++)
@@ -391,19 +422,15 @@ namespace AgOpenGPS
                                 delta = Math.Abs(Math.PI - Math.Abs(Math.Abs(newGPSHeading - imuCorrected) - Math.PI));
 
                                 //ie change in direction
-                                if (delta > 1.57) //
+                                isReverse = delta > 1.57;
+
+                                if (isReverse)
                                 {
-                                    isReverse = true;
                                     newGPSHeading += Math.PI;
                                     if (newGPSHeading < 0) newGPSHeading += glm.twoPI;
                                     else if (newGPSHeading >= glm.twoPI) newGPSHeading -= glm.twoPI;
-                                    isReverseWithIMU = true;
                                 }
-                                else
-                                {
-                                    isReverse = false;
-                                    isReverseWithIMU = false;
-                                }
+                                isReverseWithIMU = isReverse;
                             }
                             else
                             {
@@ -473,7 +500,14 @@ namespace AgOpenGPS
                                 ////what is angle between the last valid heading before stopping and one just now
                                 delta = Math.Abs(Math.PI - Math.Abs(Math.Abs(newGPSHeading - gpsHeading) - Math.PI));
 
-                                filteredDelta = delta * 0.2 + filteredDelta * 0.8;
+                                //REQ 2026-08-15-5 (2. krug): inside a running maneuver the filter
+                                //catches up twice as fast; everywhere else it stays the stock 0.2.
+                                //The "do nothing while ambiguous" freeze below stays in BOTH cases
+                                //- taking it out is what made the steer setpoint snap on every
+                                //shuttle (SIM 2026-08-16; on a real machine that is a hydraulic
+                                //hit, so it was never going to be better there).
+                                double fk = turnDirCtx ? turnFilterGain : 0.2;
+                                filteredDelta = delta * fk + filteredDelta * (1.0 - fk);
 
                                 //filtered delta different then delta
                                 if (Math.Abs(filteredDelta - delta) > 0.5)
@@ -490,15 +524,14 @@ namespace AgOpenGPS
                                     goto byPass;
 
                                 //ie change in direction
-                                if (filteredDelta > 1.57) //
+                                isReverse = filteredDelta > 1.57;
+
+                                if (isReverse)
                                 {
-                                    isReverse = true;
                                     newGPSHeading += Math.PI;
                                     if (newGPSHeading < 0) newGPSHeading += glm.twoPI;
                                     else if (newGPSHeading >= glm.twoPI) newGPSHeading -= glm.twoPI;
                                 }
-                                else
-                                    isReverse = false;
 
                                 if (isReverse)
                                     newGPSHeading -= glm.toRadians(vehicle.VehicleConfig.AntennaPivot / 1 * mc.actualSteerAngleDegrees * ahrs.reverseComp);
@@ -586,6 +619,9 @@ namespace AgOpenGPS
 
                         camHeading = glm.toDegrees(smoothCamHeading);
 
+                        //F10: heading observer (model from WAS + PI correction); no-op when off
+                        fixHeading = SensorFusionModel(fixHeading);   //F10: kinematic model (no-op when off)
+
                         TheRest();
                         break;
                     }
@@ -668,13 +704,17 @@ namespace AgOpenGPS
                         if (ahrs.imuRoll != 88888)
                         {
                             //change for roll to the right is positive times -1
-                            rollCorrectionDistance = Math.Sin(glm.toRadians((ahrs.imuRoll))) * -vehicle.VehicleConfig.AntennaHeight;
+                            //F10: switch off = AOG's own Sin(roll) * -AntennaHeight (REQ 2026-09-30-1)
+                            rollCorrectionDistance = SensorFusionRollDistance(fixHeading);
                             correctionDistanceGraph = rollCorrectionDistance;
 
                             // roll to right is positive  **** important!!
                             pn.fix.easting = (Math.Cos(-fixHeading) * rollCorrectionDistance) + pn.fix.easting;
                             pn.fix.northing = (Math.Sin(-fixHeading) * rollCorrectionDistance) + pn.fix.northing;
                         }
+                        else rollCorr.Reset();
+
+                        fixHeading = SensorFusionModel(fixHeading);   //F10: kinematic model (no-op when off)
 
                         #endregion Roll
 
@@ -709,12 +749,16 @@ namespace AgOpenGPS
                         {
 
                             //change for roll to the right is positive times -1
-                            rollCorrectionDistance = Math.Sin(glm.toRadians((ahrs.imuRoll))) * -vehicle.VehicleConfig.AntennaHeight;
+                            //F10: switch off = AOG's own Sin(roll) * -AntennaHeight (REQ 2026-09-30-1)
+                            rollCorrectionDistance = SensorFusionRollDistance(gpsHeading);
                             correctionDistanceGraph = rollCorrectionDistance;
 
                             pn.fix.easting = (Math.Cos(-gpsHeading) * rollCorrectionDistance) + pn.fix.easting;
                             pn.fix.northing = (Math.Sin(-gpsHeading) * rollCorrectionDistance) + pn.fix.northing;
                         }
+                        else rollCorr.Reset();
+
+                        fixHeading = SensorFusionModel(fixHeading);   //F10: kinematic model (no-op when off)
 
                         //grab the most current fix and save the distance from the last fix
                         distanceCurrentStepFix = glm.Distance(pn.fix, prevDistFix);
@@ -817,8 +861,20 @@ namespace AgOpenGPS
             }
             else
             {
+                //F50 t10 B: in orchard mode the passes are fixed single lines, so moving to the
+                //next inter-row means SELECTING the next line. Same gate as AOG's own auto
+                //track: only with autosteer off, and never while a turn is running - a plan
+                //turn does its own crossing (CYouTurn -> plan.TryNextTargetCross), and nothing
+                //here may yank the line out from under an engaged guidance.
+                if (trk.isOrchardAuto && !isBtnAutoSteerOn && !yt.isYouTurnTriggered)
+                    OrchardPickNearestPass(false);
+
                 //auto track routine
-                if (trk.isAutoTrack && !isBtnAutoSteerOn && trk.autoTrack3SecTimer >= 1)
+                //REQ 2026-08-15-6: this one changes the whole TRACK every 3 s while autosteer
+                //is off - under a running turn it would move the ground beneath the maneuver,
+                //so it waits until the turn is done (same pin as the pass in CABLine/CABCurve)
+                if (trk.isAutoTrack && !isBtnAutoSteerOn && trk.autoTrack3SecTimer >= 1
+                    && !yt.IsPassPinned)
                 {
                     trk.autoTrack3SecTimer = 0;
                     int lastIndex = trk.idx;
@@ -843,6 +899,17 @@ namespace AgOpenGPS
                         curve.BuildCurveCurrentList(pivotAxlePos);
                         curve.GetCurrentCurveLine(pivotAxlePos, steerAxlePos);
                     }
+
+                    //REQ 2026-08-15-7: the approach is built here, after the guidance line has
+                    //been rebuilt for this fix - it needs the line's own reference point, and
+                    //that point moves when the approach retargets the pass to the plan's next one
+                    if (tnl.IsFeatureOn)
+                    {
+                        yt.UpdateLineApproach();
+
+                        //REQ 2026-08-15-8: and with autosteer off, show what engaging it would build
+                        yt.UpdateApproachPreview();
+                    }
                 }
             }
 
@@ -850,6 +917,9 @@ namespace AgOpenGPS
 
             //if the whole path driving driving process is green
             if (recPath.isDrivingRecordedPath) recPath.UpdatePosition();
+
+            //REQ 2026-11-16-1: Teach / Radius check command a fixed wheel angle through free drive
+            turnCal.Update();
 
             // If Drive button off - normal autosteer 
             if (!vehicle.isInFreeDriveMode)
@@ -869,6 +939,20 @@ namespace AgOpenGPS
                 }
                 isobus.SetActualSpeed(currentSpeed);
                 isobus.SetTotalDistance((int)(fd.distanceUser * 1000)); // convert from meter to mm
+
+                //F50 (2026-08-01): orchard safety, before the status byte is decided so that
+                //dropping autosteer here reaches the module in this same cycle rather than the
+                //next one. The gate may freeze guidanceLineSteerAngle or switch autosteer off;
+                //the clamp keeps the commanded angle small while driving between the trees.
+                OrchardFixGate();
+                OrchardClampSteerAngle();
+
+                //REQ 2026-10-17-1: hold the wheels at a stop until the direction is known again
+                SteerHoldAtStop();
+
+                //REQ 2026-11-06-1: turn log (TurnLog.csv in the field folder)
+                TurnLogFix();
+                TurnLearnFix();
 
                 if (!isBtnAutoSteerOn) //32020 means auto steer is off
                 {
@@ -959,7 +1043,17 @@ namespace AgOpenGPS
                 if (!isSteerInReverse)
                 {
                     if (isReverse) p_254.pgn[p_254.status] = 0;
-                }                
+                }
+
+                //REQ 2026-11-16-1: K exit / reverse by hand - the driver took the wheel (option) or backs a
+                //pulled implement. AOG holds the module off; on the forward entry the status goes back to 1
+                //and the module engages again as on the tablet button (firmware: guidanceStatus 0 -> 1)
+                if (yt.KMayPause && mc.steerSwitchHigh && isBtnAutoSteerOn && !yt.kDriverPaused)
+                {
+                    yt.kDriverPaused = true;
+                    Log.EventWriter("K turn: steering paused (driver took the wheel)");
+                }
+                if (yt.KSteerHold) p_254.pgn[p_254.status] = 0;                
 
                 // delay on dead zone.
                 if (p_254.pgn[p_254.status] == 1 && !isReverse
@@ -1018,6 +1112,16 @@ namespace AgOpenGPS
 
             #endregion
 
+            //F10: one raw log row, here at the end - the guidance line, XTE and pivot for THIS
+            //fix are all final by now, so a row is one consistent snapshot
+            SensorFusionLog();
+
+            //NV follow plan: track how much of the current pass is driven
+            plan.UpdateProgress();
+
+            //F50 planting: follow the planter drop point, tick off the seedlings it passes
+            planting.Update();
+
             #region Youturn
 
             //if an outer boundary is set, then apply critical stop logic
@@ -1030,7 +1134,36 @@ namespace AgOpenGPS
                 }
                 else //Youturn is on
                 {
-                    bool isInTurnBounds = bnd.IsPointInsideTurnArea(pivotAxlePos) != -1;
+                    //turn limit lines: the bounded strip out to a drawn line counts as turn bounds too
+                    //Field 2026-08-15: the stock turn area is the boundary pulled inward by
+                    //set_youTurnDistanceFromBoundary (CTurn.cs:113-149, the light purple
+                    //polygon). Outside it NO turn is ever built - and nothing says so: not a
+                    //message, not a log line. A whole day went into that: the plan's first
+                    //pass lay in the strip between the fence and that polygon, so the builder
+                    //was never even called. That setting carries no meaning for our maneuver -
+                    //what limits it are the DRAWN turn limit lines and UWideThreshold. So with
+                    //our feature on the gate is simply "inside the field". Feature off = stock.
+                    //REQ 2026-08-16: plus the band around a drawn turn line, whichever side of
+                    //it - on fields where the headland lies OUTSIDE the boundary this gate kept
+                    //flapping ("outside the allowed turn area" every few seconds) exactly where
+                    //turning actually happens. Same band the approach uses, so one number
+                    //answers "is this a place where we turn" everywhere.
+                    bool isInTurnBounds = tnl.IsFeatureOn
+                        ? bnd.IsPointInsideFenceArea(pivotAxlePos) || tnl.IsWithinTurnBand(pivotAxlePos)
+                        : bnd.IsPointInsideTurnArea(pivotAxlePos) != -1 || tnl.IsInAllowedExtension(pivotAxlePos);
+
+                    //never silent again: say it when no turn can be built where we are
+                    if (isInTurnBounds == wasOutOfTurnBounds)
+                    {
+                        wasOutOfTurnBounds = !isInTurnBounds;
+                        if (wasOutOfTurnBounds)
+                        {
+                            Log.EventWriter("Turn: vehicle outside the allowed turn area - no maneuver can be built here");
+                            if (plan.IsRuntimeOn)
+                                TimedMessageBox(2500, "Turn Plan", "Outside the turn area - no turn here");
+                        }
+                        else Log.EventWriter("Turn: back inside the allowed turn area");
+                    }
                     //Are we inside outer and outside inner all turn boundaries, no turn creation problems
                     //if we are too much off track > 1.3m, kill the diagnostic creation, start again
                     //if (!yt.isYouTurnTriggered) 
@@ -1044,7 +1177,10 @@ namespace AgOpenGPS
                             {
                                 yt.ResetCreatedYouTurn();
                             }
-                            else
+                            //no valid guidance line selected yet -> never build/arm a
+                            //youturn (a restored Follow-plan field can reach here with
+                            //trk.idx == -1 before a line is picked -> stock deref crash)
+                            else if (trk.idx > -1 && trk.idx < trk.gArr.Count)
                             {
                                 if (trk.gArr[trk.idx].mode == TrackMode.AB)
                                 {
@@ -1053,7 +1189,7 @@ namespace AgOpenGPS
                                 else yt.BuildCurveDubinsYouTurn();
                             }
 
-                            if (yt.uTurnStyle == 0 && yt.youTurnPhase == 10)
+                            if (yt.activeTurnStyle == 0 && yt.youTurnPhase == 10)
                             {
                                 yt.SmoothYouTurn(6);
                             }
@@ -1061,11 +1197,11 @@ namespace AgOpenGPS
                             if (yt.isTurnCreationTooClose && !yt.turnTooCloseTrigger)
                             {
                                 yt.turnTooCloseTrigger = true;
-                                if (sounds.isTurnSoundOn)
-                                {
-                                    sounds.sndUTurnTooClose.Play();
-                                    Log.EventWriter("U Turn Creation Failure");
-                                }
+                                if (sounds.isTurnSoundOn) sounds.sndUTurnTooClose.Play();
+                                //field 2026-07-28: log regardless of the sound setting,
+                                //with the effective-line pick behind the failed build
+                                Log.EventWriter("U Turn Creation Failure"
+                                    + (yt.lastRayDiag.Length > 0 ? ", " + yt.lastRayDiag : ""));
                             }
                         }
                         else if (yt.ytList.Count > 5)//wait to trigger the actual turn since its made and waiting
@@ -1081,8 +1217,91 @@ namespace AgOpenGPS
                                     sounds.isBoundAlarming = true;
                                 }
 
-                            //if we are close enough to pattern, trigger.
-                            if ((distancePivotToTurnLine <= 1.0) && (distancePivotToTurnLine >= 0) && !yt.isYouTurnTriggered)
+                            if (tnl.IsFeatureOn)
+                            {
+                                //turn limit lines: use a SIGNED distance of the pivot past the
+                                //turn start along travel (negative = still approaching, positive
+                                //= overshot). Overshot => wheels would cross the line => red +
+                                //driver must reverse. Trigger inside a tolerance window.
+                                double htv = yt.ytList[0].heading;
+                                double fwd = (pivotAxlePos.easting - yt.ytList[2].easting) * Math.Sin(htv)
+                                           + (pivotAxlePos.northing - yt.ytList[2].northing) * Math.Cos(htv);
+
+                                //field feedback 2026-07-27: the window is no longer symmetric.
+                                //Firing EARLY is harmless - ytList is already built and starts
+                                //straight along the current line, so pure pursuit just tracks
+                                //that lead-in. Firing LATE pushes the whole maneuver toward the
+                                //turn limit line, so the "after" half stays tight (Params tab).
+                                double tolBefore = Properties.ToolSettings.Default.setTurn_triggerTolerance;
+                                double tolAfter = Properties.ToolSettings.Default.setTurn_triggerToleranceAfter;
+                                if (tolBefore < 0.2) tolBefore = 0.2;
+                                if (tolAfter < 0.2) tolAfter = 0.2;
+                                bool inTriggerWindow = fwd >= -tolBefore && fwd <= tolAfter;
+                                bool wasArmed = yt.turnArmed;
+
+                                //turn-after-stop: the STOP itself must happen inside the same
+                                //trigger window (field 2026-07-16: was "anywhere within 5 m
+                                //before" - one-sided); outside the window nothing arms, the turn
+                                //waits for a stop IN the zone, then fires on forward.
+                                //Field feedback 2026-07-27: a REVERSE -> FORWARD change of
+                                //direction inside the window arms it too - on some setups the
+                                //averaged speed never dips under 0.3 even though the driver did
+                                //stop and shuttle. Only that direction counts, and only to START
+                                //the maneuver; phases inside a running turn are unchanged.
+                                bool afterStopGate = true;
+                                bool shuttledToForward = yt.UpdateReverseEdge(isReverse);
+
+                                //REQ 2026-08-15-6: with autosteer OFF the driver turns by hand
+                                //and simply drives through the headland - the stop this rule
+                                //waits for never happens, so the maneuver is drawn and never
+                                //fires. While our feature is on, turn-after-stop applies only
+                                //with autosteer ON; without it the trigger is automatic. The
+                                //SAVED setting is untouched (TurnLinesFiles.cs) - runtime only.
+                                bool afterStopRule = tnl.isAfterStop && isBtnAutoSteerOn;
+                                if (tnl.isAfterStop && afterStopRule == isAfterStopOverridden)
+                                {
+                                    isAfterStopOverridden = !afterStopRule;
+                                    Log.EventWriter("Turn: after-stop rule "
+                                        + (isAfterStopOverridden ? "overridden - autosteer off, trigger is automatic"
+                                                                 : "back in force - autosteer on"));
+                                }
+
+                                //Sim 2026-11-16: a driver who overshot and backed up only as far
+                                //as the edge of the window was out of it again before the single
+                                //reverse->forward update and the speed condition could meet - green,
+                                //and nothing happened. Now a reverse HELD inside the window arms the
+                                //turn at once, and an armed turn may still fire a little past the
+                                //window: the exit arc starts late and misses its path slightly,
+                                //which is harmless - that is what the window is for.
+                                const double lateAfterStop = 1.5;
+                                bool lateZone = false;
+                                if (afterStopRule)
+                                {
+                                    if (fwd < -tolBefore - 0.5) yt.afterStopStopped = false;   // backed right out: start over
+                                    if (inTriggerWindow && (avgSpeed < 0.3 || shuttledToForward || yt.IsReverseHeld))
+                                        yt.afterStopStopped = true;
+                                    afterStopGate = yt.afterStopStopped && avgSpeed > 0.6 && !isReverse;
+                                    lateZone = yt.afterStopStopped && fwd > tolAfter && fwd <= tolAfter + lateAfterStop;
+                                }
+
+                                yt.turnOvershot = fwd > tolAfter && !lateZone && !yt.isYouTurnTriggered;
+                                //armed = pivot inside the window: turn is the next action (even stopped)
+                                yt.turnArmed = (inTriggerWindow || lateZone) && !yt.isYouTurnTriggered;
+                                if (yt.turnArmed && !wasArmed && sounds.isTurnSoundOn) sounds.sndTurnZone.Play();
+
+                                //fire as the pivot reaches the start (within tol, not overshot beyond);
+                                //only while driving FORWARD > 0.5 km/h - otherwise the trigger swaps
+                                //guidance to the new line while stopped/reversing (jerk + wrong line)
+                                if ((inTriggerWindow || lateZone) && !yt.isYouTurnTriggered
+                                    && afterStopGate && !isReverse && avgSpeed > 0.5)
+                                {
+                                    yt.YouTurnTrigger();
+                                    sounds.isBoundAlarming = false;
+                                    if (sounds.isTurnSoundOn) sounds.sndTurnStart.Play();
+                                }
+                            }
+                            //stock trigger (feature off): unchanged
+                            else if ((distancePivotToTurnLine <= 1.0) && (distancePivotToTurnLine >= 0) && !yt.isYouTurnTriggered)
                             {
                                 yt.YouTurnTrigger();
                                 sounds.isBoundAlarming = false;
@@ -1161,6 +1380,10 @@ namespace AgOpenGPS
 
             //calculate lookahead at full speed, no sentence misses
             CalculateSectionLookAhead(toolPos.northing, toolPos.easting, cosSectionHeading, sinSectionHeading);
+
+            //NV custom F50: while the orchard recorder window is open, sample the outer edges
+            //of the painted strip - the row is built from them later (COrchardRecorder)
+            orchRec?.Sample();
 
             //To prevent drawing high numbers of triangles, determine and test before drawing vertex
             sectionTriggerDistance = glm.Distance(pn.fix, prevSectionPos);
