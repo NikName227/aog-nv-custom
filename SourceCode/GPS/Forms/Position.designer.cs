@@ -1170,8 +1170,11 @@ namespace AgOpenGPS
                     if (isInTurnBounds)
                     {
                         mc.isOutOfBounds = false;
+                        //REQ 2026-12-03-2: with a plan, a full working width off the pass = no turn (dropped, not built,
+                        //never triggered) - the line approach applies until the vehicle is back on the pass
+                        if (yt.DropTurnOffLine()) { }
                         //now check to make sure we are not in an inner turn boundary - drive thru is ok
-                        if (yt.youTurnPhase != 10)
+                        else if (yt.youTurnPhase != 10)
                         {
                             if (crossTrackError > 1000)
                             {

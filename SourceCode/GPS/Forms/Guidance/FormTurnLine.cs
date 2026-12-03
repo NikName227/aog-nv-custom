@@ -132,7 +132,10 @@ namespace AgOpenGPS
 
             // param-tab diagrams drawn live (GDI+) on the right of each style panel
             pnlK.Paint += (s, ev) => DrawTurnDiagram(ev.Graphics, DiagramArea(pnlK), 'K');
-            pnlU.Paint += (s, ev) => DrawTurnDiagram(ev.Graphics, DiagramArea(pnlU), 'U');
+            //REQ 2026-12-02-1: the U/K tab shows the real U and K (still picture) instead of the hand-drawn U
+            pnlU.Paint += (s, ev) => DrawTurnSketches(ev.Graphics, DiagramArea(pnlU));
+            foreach (System.Windows.Forms.NumericUpDown n in new[] { nudOutU, nudInU, nudOvershootU })
+                n.ValueChanged += (s, ev) => pnlU.Invalidate(DiagramArea(pnlU));
             pnlRS.Paint += (s, ev) => DrawTurnDiagram(ev.Graphics, DiagramArea(pnlRS), 'R');
 
             vehicleTimer.Interval = 600;
@@ -306,6 +309,7 @@ namespace AgOpenGPS
             if (mf.tool.isToolOrchard) SetupOrchardPathTab();
 
             BuildStartFromControls();
+            BuildPlanButtons();
             BuildOrchardStartControls();
             ResetStartFrom();
             BuildMinRadiusNote();
@@ -1156,10 +1160,8 @@ namespace AgOpenGPS
             paramsDirty = false;
             UpdateApplyButton();
 
-            bool wasFollowing = mf.plan.isFollowPlan;
             mf.plan.isFollowPlan = activateState == 2;   // 3rd state = follow plan
-            //REQ 2026-10-17-2: switching Follow plan on takes in what was worked without it
-            if (!wasFollowing && mf.plan.IsRuntimeOn) mf.PlanSyncWithCoverage();
+            //REQ 2026-12-02-4: switching Follow plan on no longer changes the plan - "Skip worked" does
             UpdateZoneOrderLabel();
             mf.FileSaveTurnPlan();
 
@@ -1509,6 +1511,71 @@ namespace AgOpenGPS
         }
 
         // ── Reset path: forget the worked/skipped flags, keep the geometry ──
+        // ── REQ 2026-12-02-4: "Skip worked" and "Start from here" (owner 02.12.) ──
+        // The only places the coverage is taken in and the plan laid out from the vehicle - nothing
+        // does it by itself any more. Reset path moves up, the two go under it - one under the other
+        // (REQ 2026-12-02-5, owner 02.12.: side by side the second was cut off), with room between them.
+
+        private Button btnSkipWorked, btnStartHere;
+
+        private void BuildPlanButtons()
+        {
+            //three buttons one under the other, 14 px apart; the plan info under them and the "Start from"
+            //zone/pass block 30 px lower to make room (it still ends above the status line at 450)
+            btnResetPath.SetBounds(10, 66, 220, 44);
+            lblPlanInfo.SetBounds(10, 234, lblPlanInfo.Width, 56);
+            if (!mf.tool.isToolOrchard)
+                foreach (Control c in StartFromControls()) c.Top += 30;
+            btnSkipWorked = new Button
+            {
+                Text = gStr.gsSkipWorked, Font = btnResetPath.Font, FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Gainsboro, UseVisualStyleBackColor = false,
+                Location = new Point(10, 124), Size = new Size(220, 44), Visible = false
+            };
+            btnStartHere = new Button
+            {
+                Text = gStr.gsStartHere, Font = btnResetPath.Font, FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Gainsboro, UseVisualStyleBackColor = false,
+                Location = new Point(10, 182), Size = new Size(220, 44), Visible = false
+            };
+            btnSkipWorked.Click += BtnSkipWorked_Click;
+            btnStartHere.Click += BtnStartHere_Click;
+            pnlPath.Controls.AddRange(new Control[] { btnSkipWorked, btnStartHere });
+            btnSkipWorked.BringToFront();
+            btnStartHere.BringToFront();
+        }
+
+        /// <summary>painted passes (over half) out of the plan - and, for the auto turn without a plan, into the line's worked list</summary>
+        private void BtnSkipWorked_Click(object sender, EventArgs e)
+        {
+            bool hasPlan = mf.plan.HasPlan;
+            int planN = hasPlan ? mf.plan.MarkWorkedFromCoverage() : 0;
+            int lineN = mf.plan.MarkTrackWorkedFromCoverage();
+            lblPlanStatus.Text = string.Format(gStr.gsSkipWorkedDone, hasPlan ? planN : lineN);
+            mf.ABLine.isABValid = false;
+            mf.curve.isCurveValid = false;
+            if (hasPlan)
+            {
+                DrawPlanOverlay();
+                UpdatePlanInfo();
+            }
+        }
+
+        /// <summary>the open pass nearest the tractor first, the rest of the plan laid out on from it</summary>
+        private void BtnStartHere_Click(object sender, EventArgs e)
+        {
+            if (!mf.plan.HasPlan)
+            {
+                lblPlanStatus.Text = gStr.gsNoPlanHint;
+                return;
+            }
+            lblPlanStatus.Text = mf.plan.StartFromVehicle() ? gStr.gsStartHereDone : gStr.gsStartHereNone;
+            mf.ABLine.isABValid = false;
+            mf.curve.isCurveValid = false;
+            DrawPlanOverlay();
+            UpdatePlanInfo();
+        }
+
         private void btnResetPath_Click(object sender, EventArgs e)
         {
             if (!mf.plan.HasPlan)
@@ -1608,9 +1675,8 @@ namespace AgOpenGPS
             };
             pnlU.Controls.Add(btnLearnReset);
 
-            //REQ 2026-11-16-1: the two trigger tolerances and Apply half a button lower (user 16.11.)
-            foreach (Control c in new Control[] { lblTolerance, nudTolerance, lblToleranceAfter, nudToleranceAfter, btnApplyParams })
-                c.Top += btnApplyParams.Height / 2;
+            //REQ 2026-11-16-1 moved the two trigger tolerances and Apply half a button lower;
+            //REQ 2026-12-02-4: back up again, the U/K pictures go under them (owner 02.12.)
             lblTurnInfoU = new Label
             {
                 Text = "",
@@ -1986,6 +2052,7 @@ namespace AgOpenGPS
             if (lblManualPass != null) lblManualPass.Visible = false;
             if (lblStartFrom != null) foreach (Control c in StartFromControls()) c.Visible = false;
             btnResetPath.Visible = false;      // only where it means something: step 0 with a plan
+            btnSkipWorked.Visible = btnStartHere.Visible = false;
             if (btnMode4 != null) btnMode4.Visible = false;
             SetZoneCutControlsVisible(false);
             HidePrereqChecklist();
@@ -2012,12 +2079,18 @@ namespace AgOpenGPS
                         btnWizNext.Visible = true;
                         foreach (Control c in StartFromControls()) c.Visible = true;
                         btnResetPath.Visible = true;
+                        //REQ 2026-12-02-5: the two plan buttons under Reset path, one under the other
+                        btnSkipWorked.SetBounds(10, 124, 220, 44);
+                        btnSkipWorked.Visible = btnStartHere.Visible = true;
                         UpdatePlanInfo();
                     }
                     else
                     {
                         lblWizTitle.Text = "";
                         btnGeneratePlan.Visible = true;
+                        //REQ 2026-12-02-4: without a plan "Skip worked" feeds the auto pick (the line's worked list)
+                        btnSkipWorked.SetBounds(10, 120, 326, 44);
+                        btnSkipWorked.Visible = true;
                         lblPlanStatus.Text = "";
                     }
                     break;
@@ -3457,6 +3530,164 @@ namespace AgOpenGPS
                     if (v > nud.Maximum) v = nud.Maximum;
                     nud.Value = v;
                 }
+            }
+        }
+
+        // ===== REQ 2026-12-02-1: still picture of the U and the K (U/K tab) =====
+        // Built by CYouTurn.SketchTurn from the panel's radii and side offset (the same pieces as the real turns, for
+        // a straight limit line square to the row). Drawn once per paint - nothing moves, no timer.
+
+        private string sketchKey = "";
+        private CYouTurn.TurnSketch sketchU, sketchK;
+
+        private void DrawTurnSketches(Graphics g, Rectangle area)
+        {
+            if (mf?.yt == null) return;
+            //REQ 2026-12-02-2: under whatever stands in the top of the area (the trigger tolerances and Apply)
+            //REQ 2026-12-02-4: those live in the PARENT panel, over pnlU - REQ-3 only looked inside pnlU, found
+            //nothing and moved nothing. Both are looked at now, the parent's in pnlU's coordinates.
+            int top = area.Y;
+            var over = new List<Rectangle>();
+            foreach (Control c in pnlU.Controls) if (c.Visible) over.Add(c.Bounds);
+            if (pnlU.Parent != null)
+                foreach (Control c in pnlU.Parent.Controls)
+                    if (c != pnlU && c.Visible)
+                    {
+                        Rectangle r = c.Bounds;
+                        r.Offset(-pnlU.Left, -pnlU.Top);
+                        over.Add(r);
+                    }
+            foreach (Rectangle r in over)
+                if (r.Right > area.X && r.Left < area.Right && r.Top < area.Y + 160 && r.Bottom + 12 > top) top = r.Bottom + 12;
+            area = new Rectangle(area.X, top, area.Width, area.Bottom - top);
+            if (area.Width < 120 || area.Height < 120) return;
+            double rOut = (double)nudOutU.Value, rIn = (double)nudInU.Value, off = (double)nudOvershootU.Value;
+            string key = rOut + "|" + rIn + "|" + off + "|" + mf.yt.SketchSpacing() + "|" + mf.tool.hitchLength + "|" + mf.tool.width;
+            if (key != sketchKey || sketchU == null)
+            {
+                try
+                {
+                    sketchU = mf.yt.SketchTurn(false, rOut, rIn, off);
+                    sketchK = mf.yt.SketchTurn(true, rOut, rIn, off);
+                    sketchKey = key;
+                }
+                catch (Exception)
+                {
+                    sketchU = sketchK = null;
+                    return;
+                }
+            }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            // one scale for both, so the two can be compared: the tractor and its implement fit under the row ends
+            double hitch = mf.tool.hitchLength, wb = Math.Max(1.5, mf.vehicle.VehicleConfig.Wheelbase);
+            double tw = Math.Max(0.5, mf.tool.width);
+            //cut at the bottom: the rows only reach 1 m under the implement
+            double below = Math.Abs(Math.Min(-0.3, hitch)) + 1.4 + 1.0;
+            double xMin = -(tw / 2) - 1.0, xMax = 0, yMax = 0;
+            foreach (CYouTurn.TurnSketch k in new[] { sketchU, sketchK })
+            {
+                foreach (List<vec2> l in new[] { k.Fwd1, k.Rev, k.Fwd2 })
+                    foreach (vec2 p in l) { xMin = Math.Min(xMin, p.easting - 1); xMax = Math.Max(xMax, p.easting + 1); }
+                xMax = Math.Max(xMax, k.Spacing + 1.5);
+                yMax = Math.Max(yMax, k.Limit + 0.8);
+            }
+            int half = (area.Width - 8) / 2;
+            float sc = (float)Math.Min((half - 8) / (xMax - xMin), (area.Height - 30) / (yMax + below));
+            int h = Math.Min(area.Height, (int)Math.Ceiling(((yMax + below) * sc) + 30));
+            DrawSketch(g, new Rectangle(area.X, area.Y, half, h), sketchU, "U", sc, xMin, yMax, wb, hitch, tw);
+            DrawSketch(g, new Rectangle(area.X + half + 8, area.Y, half, h), sketchK, "K", sc, xMin, yMax, wb, hitch, tw);
+        }
+
+        private void DrawSketch(Graphics g, Rectangle box, CYouTurn.TurnSketch k, string title, float sc, double xMin, double yMax,
+            double wb, double hitch, double tw)
+        {
+            float ox = box.X + 4, oy = box.Y + 26;
+            Func<double, double, PointF> P = (x, y) => new PointF(ox + (float)((x - xMin) * sc), oy + (float)((yMax - y) * sc));
+            using (var frame = new Pen(Color.FromArgb(200, 200, 200), 1f))
+                g.DrawRectangle(frame, box.X, box.Y, box.Width - 1, box.Height - 1);
+            using (var ft = new Font("Tahoma", 12f, FontStyle.Bold))
+                g.DrawString(title, ft, Brushes.DimGray, box.X + 6, box.Y + 3);
+            Region clip = g.Clip;
+            g.SetClip(box);
+
+            // limit line, the two rows up to where the turn starts
+            float bottom = box.Bottom - 2;
+            using (var limit = new Pen(Color.FromArgb(235, 150, 40), 2.4f))
+                g.DrawLine(limit, box.X, P(0, k.Limit).Y, box.Right, P(0, k.Limit).Y);
+            using (var row = new Pen(Color.FromArgb(56, 201, 214), 1.6f) { DashStyle = DashStyle.Dash })
+            {
+                g.DrawLine(row, P(0, 0).X, P(0, 0).Y, P(0, 0).X, bottom);
+                g.DrawLine(row, P(k.Spacing, 0).X, P(k.Spacing, 0).Y, P(k.Spacing, 0).X, bottom);
+            }
+
+            // the path: forward green, reverse red (dashed), each leg with an arrow at its end
+            //REQ 2026-12-02-4 (owner 02.12.: the K's reverse hid under the forward line): the reverse is drawn thicker
+            //and set 7 px off the forward legs, to the side away from the limit; the second forward leg is a darker
+            //green; the legs of the K carry the numbers 1, 2, 3
+            bool isK = k.Rev.Count > 1;
+            PointF[] f1 = k.Fwd1.ConvertAll(q => P(q.easting, q.northing)).ToArray();
+            PointF[] f2 = k.Fwd2.ConvertAll(q => P(q.easting, q.northing)).ToArray();
+            PointF[] rv = k.Rev.ConvertAll(q => P(q.easting, q.northing)).ToArray();
+            if (isK) rv = ShiftLine(rv, 7f, P(0, k.Limit).Y);
+            using (var cap = new AdjustableArrowCap(3.5f, 4.5f))
+            using (var fwd = new Pen(Color.FromArgb(60, 175, 95), 2.6f) { CustomEndCap = cap })
+            using (var fwdB = new Pen(Color.FromArgb(30, 120, 60), 2.6f) { CustomEndCap = cap })
+            using (var rev = new Pen(Color.FromArgb(225, 70, 90), 3.4f) { DashStyle = DashStyle.Dash, CustomEndCap = cap })
+            {
+                if (f1.Length > 1) g.DrawLines(fwd, f1);
+                if (rv.Length > 1) g.DrawLines(rev, rv);
+                if (f2.Length > 1) g.DrawLines(isK ? fwdB : fwd, f2);
+            }
+            if (isK)
+                using (var fn = new Font("Tahoma", 9f, FontStyle.Bold))
+                {
+                    LegNumber(g, fn, "1", f1, Color.FromArgb(45, 140, 80), P(0, k.Limit).Y);
+                    LegNumber(g, fn, "2", rv, Color.FromArgb(200, 55, 75), P(0, k.Limit).Y);
+                    LegNumber(g, fn, "3", f2, Color.FromArgb(30, 120, 60), P(0, k.Limit).Y);
+                }
+
+            // the tractor at the start (rear axle at 0,0, facing the headland) and the implement behind it
+            Action<double, double, double, double, Color> Box = (x0, x1, y0, y1, c) =>
+            {
+                PointF a = P(x0, y1), b = P(x1, y0);
+                using (var br = new SolidBrush(c))
+                    g.FillRectangle(br, a.X, a.Y, Math.Max(1f, b.X - a.X), Math.Max(1f, b.Y - a.Y));
+            };
+            double toolFront = Math.Min(-0.3, hitch);
+            Box(mf.tool.offset - (tw / 2), mf.tool.offset + (tw / 2), toolFront - 1.4, toolFront, Color.FromArgb(170, 235, 150, 40));
+            Box(-0.9, 0.9, -0.6, wb + 0.6, Color.FromArgb(220, 70, 90, 140));
+
+            g.Clip = clip;
+        }
+
+        /// <summary>a polyline moved sideways by d px, to the side away from the limit line (screen y limitY)</summary>
+        private static PointF[] ShiftLine(PointF[] pts, float d, float limitY)
+        {
+            if (pts.Length < 2) return pts;
+            float dx = pts[pts.Length - 1].X - pts[0].X, dy = pts[pts.Length - 1].Y - pts[0].Y;
+            float len = (float)Math.Sqrt((dx * dx) + (dy * dy));
+            if (len < 0.5f) return pts;
+            float nx = -dy / len, ny = dx / len;
+            if (ny < 0) { nx = -nx; ny = -ny; }        // down the screen = away from the limit, into the field
+            var r = new PointF[pts.Length];
+            for (int i = 0; i < pts.Length; i++) r[i] = new PointF(pts[i].X + (nx * d), pts[i].Y + (ny * d));
+            return r;
+        }
+
+        /// <summary>the leg's number beside its middle point, on the side away from the limit line</summary>
+        private static void LegNumber(Graphics g, Font f, string n, PointF[] pts, Color c, float limitY)
+        {
+            if (pts.Length < 2) return;
+            PointF m = pts[pts.Length / 2];
+            SizeF sz = g.MeasureString(n, f);
+            float x = m.X + 6, y = m.Y + 4;
+            if (y < limitY + 2) y = limitY + 2;
+            using (var bg = new SolidBrush(Color.FromArgb(220, Color.White)))
+            using (var br = new SolidBrush(c))
+            {
+                g.FillEllipse(bg, x - 2, y - 1, sz.Width + 2, sz.Height + 1);
+                g.DrawString(n, f, br, x, y);
             }
         }
 

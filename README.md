@@ -1,4 +1,4 @@
-# AgOpenGPS — NV custom build 6.8.5.10
+# AgOpenGPS — NV custom build 6.8.5.11
 
 This branch holds the **NV custom build** of AgOpenGPS: one commit per release, built on the
 official AgOpenGPS 6.8.5 (WinForms). The version reads `6.8.5.x` — the first three numbers are the
@@ -20,7 +20,15 @@ official AgOpenGPS base, the last one is the custom release number.
 - Turn limit lines: automatic from the first AB line and the boundary, offset per line and implement.
 - Field turn plan (Min U-turn): physical zones from the field shape, pass order optimizer,
   plan follows the coverage, AB line breaks as their own zones.
-- Approach onto a pass after leaving the field (e.g. refilling).
+- Approach onto a pass after leaving the field (e.g. refilling): along the turn line, the entry
+  always turns into the field.
+- One rule "on the line" (half a working width + 0.5 m, within 45 deg): switching autosteer on or
+  off never starts a turn or moves the guidance line; a pass is driven to its end. With a plan, a
+  turn is dropped while the tractor is a full working width off the line.
+- A pass counts as worked when more than half of it is covered, summed over all breaks.
+- Without a plan: next pass picked on entering the row; plan buttons (skip worked, start from
+  position); K-turn with an earlier reverse and a direction tone.
+- Double-trailed (TBT) implements get no run past the row - set them up as a single trailed one.
 - Simulator that behaves like a tractor (rear axle, steering delay / speed / acceleration).
 
 **Maps, boundaries, AB lines**

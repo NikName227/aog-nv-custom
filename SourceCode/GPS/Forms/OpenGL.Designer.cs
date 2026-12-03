@@ -1930,9 +1930,7 @@ namespace AgOpenGPS
                 font.DrawText(-40 + two3, 248,
                     driveDir > 0 ? gStr.gsDriveForward : gStr.gsDriveReverse, 1.2);
             }
-            if (driveDir != 0 && driveDir != lastGuidedDriveDir && sounds.isTurnSoundOn)
-                (driveDir > 0 ? sounds.sndAutoSteerOn : sounds.sndAutoSteerOff).Play();
-            lastGuidedDriveDir = driveDir;
+            DirectionToneTick(driveDir);
 
             //wizard redesign (2026-07-16): translucent plan-follow badge ABOVE the
             //drive cue - green serpentine = the plan is being followed, orange with
@@ -2045,7 +2043,25 @@ namespace AgOpenGPS
         }
 
         //last drive-direction instruction shown (for the change beep)
-        private int lastGuidedDriveDir;
+        private DateTime lastDirectionTone = DateTime.MinValue;
+
+        /// <summary>
+        /// REQ 2026-12-02-1 (user 02.12.): the soft direction tone every 0.6 s for as long as the driver has to change
+        /// the direction - the K turn's FORWARD / REVERSE cue (GuidedDriveDir) differs from the way the tractor moves,
+        /// or a planned turn was run past its start (turnOvershot, REVERSE). It stops once the tractor moves the way
+        /// asked. Only with the turn sounds on, and only into silence (never cuts another sound off).
+        /// </summary>
+        private void DirectionToneTick(int driveDir)
+        {
+            int want = driveDir;
+            if (want == 0 && yt.youTurnPhase == 10 && !yt.isOutOfBounds && yt.turnOvershot && !yt.isYouTurnTriggered) want = -1;
+            int moving = isReverse ? -1 : 1;     // held at a stop: the direction last driven
+            if (want == 0 || want == moving || !sounds.isTurnSoundOn) return;
+            DateTime now = DateTime.UtcNow;
+            if ((now - lastDirectionTone).TotalSeconds < 0.6 || sounds.Busy) return;
+            sounds.sndTurnShuttle.Play();
+            lastDirectionTone = now;
+        }
 
         //thin rounded-rectangle outline in HUD coordinates (x relative to center)
         private static void DrawRoundedRectOutline(double l, double t, double r, double b, double rad)

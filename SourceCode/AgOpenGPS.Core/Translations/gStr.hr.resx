@@ -2072,6 +2072,21 @@ KORIŠTENJE NA VLASTITU ODGOVORNOST.</value>
   <data name="gsSMinOffset" xml:space="preserve">
     <value>Bez S ispod pomaka (m)</value>
   </data>
+  <data name="gsSDesc" xml:space="preserve">
+    <value>S je blagi protuzakret kojim se traktor na kraju ulaza vraća točno na red kad je ostao bočno pomaknut. Ne mijenja sam okret ni AOG-ov najveći kut.</value>
+  </data>
+  <data name="gsSSketchEntry" xml:space="preserve">
+    <value>ulaz</value>
+  </data>
+  <data name="gsSSketchOffset" xml:space="preserve">
+    <value>pomak</value>
+  </data>
+  <data name="gsSSketchNoS" xml:space="preserve">
+    <value>ispod {0} m: bez S, ravno</value>
+  </data>
+  <data name="gsSSketchRow" xml:space="preserve">
+    <value>red</value>
+  </data>
   <data name="gsTurnStyleUK" xml:space="preserve">
     <value>U/K okret</value>
   </data>
@@ -2098,5 +2113,20 @@ KORIŠTENJE NA VLASTITU ODGOVORNOST.</value>
   </data>
   <data name="gsLearnedTurns" xml:space="preserve">
     <value>naučeno L | D</value>
+  </data>
+  <data name="gsSkipWorked" xml:space="preserve">
+    <value>Izostavi obrađeno</value>
+  </data>
+  <data name="gsStartHere" xml:space="preserve">
+    <value>Kreni od pozicije</value>
+  </data>
+  <data name="gsSkipWorkedDone" xml:space="preserve">
+    <value>Izostavljeno obrađenih prolaza: {0} (po obojanom)</value>
+  </data>
+  <data name="gsStartHereDone" xml:space="preserve">
+    <value>Plan kreće od najbližeg neodrađenog prolaza</value>
+  </data>
+  <data name="gsStartHereNone" xml:space="preserve">
+    <value>Nema neodrađenog prolaza od kojeg bi krenuo</value>
   </data>
 </root>

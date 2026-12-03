@@ -392,7 +392,8 @@ namespace AgOpenGPS
         public bool BuildCurveDubinsYouTurn()
         {
             //if mode is skip workedTracks -> mark current track as worked if sections were on, then find next
-            if (skipMode == SkipMode.IgnoreWorkedTracks)
+            //REQ 2026-12-02-2 (rule B): without a plan worked passes are never offered, whatever the skip mode
+            if (skipMode == SkipMode.IgnoreWorkedTracks || NoPlanAutoTurn)
             {
                 // Mark the current track as worked only if sections were actually on
                 if (mf.trk.idx >= 0 && mf.trk.idx < mf.trk.gArr.Count)
@@ -403,7 +404,14 @@ namespace AgOpenGPS
                     }
                 }
 
-                rowSkipsWidth = GetNextNotWorkedTrack(isTurnLeft, Properties.Settings.Default.set_youSkipWidth, false);
+                //REQ 2026-12-02-3: without a plan around the HUD skip (S, S+1, S-1 ... 5 either way), not only further out
+                if (NoPlanAutoTurn)
+                {
+                    int lane = NoPlanPickLane(false);
+                    if (lane < 0) return NoPlanNoTarget(Properties.Settings.Default.set_youSkipWidth - 1);
+                    rowSkipsWidth = lane;
+                }
+                else rowSkipsWidth = GetNextNotWorkedTrack(isTurnLeft, Properties.Settings.Default.set_youSkipWidth, false);
             }
 
             //NV follow plan: the plan picks the next row - skip UI/modes are ignored
@@ -458,6 +466,9 @@ namespace AgOpenGPS
             //orchard cross-track target: the real lateral distance to the next pass
             if (crossSwitchTrack != null && crossTurnOffset > 0.1) turnOffset = crossTurnOffset;
 
+            //REQ 2026-12-02-2 (rule B): no not-worked pass inside the field on this side - nothing drawn, the turn waits
+            if (NoPlanAutoTurn && !NoPlanTargetInField(Math.Abs(turnOffset))) return NoPlanNoTarget(rowSkipsWidth);
+
             pointSpacing = youTurnRadius * 0.1;
 
             //turn limit lines: per-field maneuver override (K primary / combined)
@@ -489,7 +500,8 @@ namespace AgOpenGPS
         public bool BuildABLineDubinsYouTurn()
         {
             //if mode is skip workedTracks -> mark current track as worked if sections were on, then find next
-            if (skipMode == SkipMode.IgnoreWorkedTracks)
+            //REQ 2026-12-02-2 (rule B): without a plan worked passes are never offered, whatever the skip mode
+            if (skipMode == SkipMode.IgnoreWorkedTracks || NoPlanAutoTurn)
             {
                 // Mark the current track as worked only if sections were actually on
                 if (mf.trk.idx >= 0 && mf.trk.idx < mf.trk.gArr.Count)
@@ -500,7 +512,14 @@ namespace AgOpenGPS
                     }
                 }
 
-                rowSkipsWidth = GetNextNotWorkedTrack(isTurnLeft, Properties.Settings.Default.set_youSkipWidth, true);
+                //REQ 2026-12-02-3: without a plan around the HUD skip (S, S+1, S-1 ... 5 either way), not only further out
+                if (NoPlanAutoTurn)
+                {
+                    int lane = NoPlanPickLane(true);
+                    if (lane < 0) return NoPlanNoTarget(Properties.Settings.Default.set_youSkipWidth - 1);
+                    rowSkipsWidth = lane;
+                }
+                else rowSkipsWidth = GetNextNotWorkedTrack(isTurnLeft, Properties.Settings.Default.set_youSkipWidth, true);
             }
 
             //NV follow plan: the plan picks the next row - skip UI/modes are ignored
@@ -548,6 +567,9 @@ namespace AgOpenGPS
 
             double turnOffset = (mf.tool.width - mf.tool.overlap) * rowSkipsWidth
                 + (isTurnLeft ? -mf.tool.offset * 2.0 : mf.tool.offset * 2.0);
+
+            //REQ 2026-12-02-2 (rule B): no not-worked pass inside the field on this side - nothing drawn, the turn waits
+            if (NoPlanAutoTurn && !NoPlanTargetInField(Math.Abs(turnOffset))) return NoPlanNoTarget(rowSkipsWidth);
 
             pointSpacing = youTurnRadius * 0.1;
 
@@ -2052,8 +2074,14 @@ namespace AgOpenGPS
         // flip direction without the speed ever dropping under the stop threshold
         private double kFwdHeldDist;
         // reverse distance driven past the stop point (field 2026-07-16: part 2 and
-        // the FORWARD cue wait for a full vehicle length of it)
+        // the FORWARD cue waited for a full vehicle length of it; REQ 2026-12-02-1: 0.5 m)
         private double kRevExtraDist;
+        /// <summary>
+        /// REQ 2026-12-02-1 (user 02.12.): reverse past the stop point before part 2 and the FORWARD cue. Part 2 starts at
+        /// the stop point, so everything reversed past it was driven straight forward again before the entry turned -
+        /// a whole wheelbase of it was too much. The stop point is already judged 0.3 m early along the reverse line.
+        /// </summary>
+        private const double KRevPastStop = 0.5;
         //field 2026-07-16 diag: throttle for the plan-abort log
         private DateTime lastPlanDiagLog = DateTime.MinValue;
         public int ytRedIndex = -1;     // ytList index from which points draw red
@@ -2581,6 +2609,424 @@ namespace AgOpenGPS
             uwVal = CurvEndX(new[] { SegTurn(Math.PI, 1, kT) }, sigma);
             uwRo = rOut; uwRi = rIn; uwSig = sigma;
             return uwVal;
+        }
+
+        // ===== REQ 2026-12-02-1: still picture of the U and the K in the U/K tab =====
+
+        /// <summary>
+        /// A turn for the picture, in the turn frame (x towards the new row, y forward, start of the lead-in at 0,0):
+        /// what is driven forward first, the reverse (K only) and the forward part after it. Limit = the limit line
+        /// the path sits 0.2 m under, Spacing = the distance to the new row.
+        /// </summary>
+        public sealed class TurnSketch
+        {
+            public List<vec2> Fwd1 = new List<vec2>(), Rev = new List<vec2>(), Fwd2 = new List<vec2>();
+            public double Limit, Spacing;
+        }
+
+        // ===== REQ 2026-12-02-2: auto turn without a plan =====
+
+        /// <summary>auto turn on with turn lines, but no plan running: the passes are picked by the rules below</summary>
+        public bool NoPlanAutoTurn
+        {
+            get { return mf.tnl.IsFeatureOn && isYouTurnBtnOn && !mf.plan.IsRuntimeOn; }
+        }
+
+        /// <summary>
+        /// How far forward the entry turn needs (m): a 90 degree turn at the entry radius with its steering ramps, as the
+        /// line approach drives it from the turn line onto the row (the K has the U's entry), + 0.3 m.
+        /// </summary>
+        public double EntryReach()
+        {
+            PlanRadii(out _, out double rIn);
+            double sigma = TurnSigma(turnPlanSpeed / 3.6);
+            List<vec2> p = BuildCurvPath(new[] { SegTurn(Math.PI / 2, 1, 1.0 / rIn) }, sigma, 0.1, null);
+            return p[p.Count - 1].northing + 0.3;
+        }
+
+        /// <summary>The entry onto the row as the line approach builds it, for one turn angle (REQ 2026-12-02-3).</summary>
+        private struct ApGeo { public double R, Sigma, D, Asked, Extra, DStart, Need; }
+
+        /// <summary>
+        /// The line approach's entry geometry for a turn of delta (rad, the sign gives the side): radius, steering
+        /// transition, the tangent distance d from the corner, the learned side offset and the pulled implement's run past
+        /// the row, where the turn starts on the line and the lateral room it needs from the pass (need). One place, so the
+        /// pass pick without a plan asks exactly what the approach will ask (owner 02.12.: no gap where the approach has no arc).
+        /// </summary>
+        private ApGeo ApproachGeometry(double delta)
+        {
+            double absDelta = Math.Abs(delta);
+            //REQ 2026-11-16-1: the entry onto the row is the same kind of turn as the U's - with
+            //curvature transitions the steering can follow - so its tangent points sit further from
+            //the corner than R * tan(delta / 2) of a plain arc. A turn that is symmetric about its
+            //bisector ends at (T sin delta, T + T cos delta), which gives T from where it ends.
+            PlanRadii(out _, out double rPlanIn);
+            double R = Math.Max(2.0, rPlanIn);
+            double apSigma = TurnSigma(turnPlanSpeed / 3.6);
+            List<vec2> entryTurn = BuildCurvPath(new[] { SegTurn(absDelta, 1, 1.0 / R) }, apSigma, 0.2, null);
+            double sinDelta = Math.Sin(absDelta);
+            double d = sinDelta > 0.05 ? entryTurn[entryTurn.Count - 1].easting / sinDelta : R * Math.Tan(0.5 * absDelta);
+
+            //room for the entry arc: the fillet eats d*sin(delta) of lateral offset, plus
+            //half a machine width the driver asked for (2026-08-15) - that margin doubles
+            //as the hysteresis that keeps this from flapping right at the threshold
+            //user 16.11.: the entry onto the row gets the learned side offset of the side it turns to,
+            //like the U - a pulled implement cuts this corner just the same. The turn then ends that far
+            //beyond the row (it starts later on the line by dOff / sin(delta)) and comes back over the
+            //counter-turn of EntryOntoRow.
+            //(16.11. evening: + the run past the row a pulled implement needs, tried out on this entry
+            //exactly as the U does - the learned part alone is near 0 for a pulled implement)
+            double apAsked = sinDelta > 0.05 ? UOffsetForSide(delta < 0) : 0;
+            double apExtra = sinDelta > 0.05
+                ? FindTrailExtra(x =>
+                {
+                    double ox = x;      // user 17.11.: geometry alone, the offset goes on top
+                    List<vec2> tp = BuildCurvPath(EntryOntoRow(SegTurn(absDelta, 1, 1.0 / R), ox, apSigma, turnPlanSpeed / 3.6, out _, out _), apSigma, 0.25, null);
+                    double ds0 = d - (ox / sinDelta);       // the crossing with the row, from the turn start
+                    for (int i = 0; i < tp.Count; i++) tp[i] = new vec2(tp[i].easting, tp[i].northing - ds0);
+                    return tp;
+                }, 0, 0, absDelta)
+                : 0;
+            double dStart = sinDelta > 0.05 ? d - (apAsked + apExtra) / sinDelta : d;
+            return new ApGeo
+            {
+                R = R, Sigma = apSigma, D = d, Asked = apAsked, Extra = apExtra, DStart = dStart,
+                Need = dStart * sinDelta + 0.5 * mf.tool.width
+            };
+        }
+
+        /// <summary>the pass pick moves on while the arc onto the old pass still fits by this much (m)</summary>
+        private const double PassAheadMargin = 0.5;
+
+        private string needCacheKey;
+        private readonly Dictionary<int, double> needCache = new Dictionary<int, double>();
+
+        /// <summary>
+        /// REQ 2026-12-02-3: the lateral room (m) the line approach needs from the pass to build its arc, for a tractor
+        /// heading along the headland at the line heading given - the same ApproachGeometry the approach uses. Which way
+        /// the row is entered is not known here without probing the field every fix, so both ways count (each with the
+        /// side it turns to) and the larger wins. Kept per 2 degrees of turn: with a pulled implement one answer builds
+        /// a dozen paths.
+        /// </summary>
+        private double PassAheadNeed(double lineHeading)
+        {
+            PlanRadii(out _, out double rIn);
+            var tool = mf.tool;
+            string key = rIn + "|" + UOffsetForSide(true) + "|" + UOffsetForSide(false) + "|" + tool.width + "|" + tool.hitchLength
+                + "|" + tool.trailingHitchLength + "|" + tool.isToolTrailing + "|" + tool.isToolTBT;
+            if (key != needCacheKey) { needCache.Clear(); needCacheKey = key; }
+
+            double best = -1;
+            foreach (double lh in new[] { lineHeading, lineHeading + Math.PI })
+            {
+                double delta = AngleDiff(lh, mf.fixHeading);
+                double absDelta = Math.Abs(delta);
+                if (absDelta > approachTurnMax || absDelta < approachTurnMin) continue;
+                int q = (int)Math.Round(glm.toDegrees(delta) / 2.0);
+                if (!needCache.TryGetValue(q, out double need))
+                {
+                    need = ApproachGeometry(glm.toRadians(q * 2.0)).Need;
+                    needCache[q] = need;
+                }
+                if (need > best) best = need;
+            }
+            return best < 0 ? EntryReach() : best + PassAheadMargin;
+        }
+
+        /// <summary>
+        /// REQ 2026-12-02-3 (owner 02.12.): the turn's target without a plan. S = the skip on the HUD (0 = the pass
+        /// beside, the setting less one) is the one to keep; when that pass is worked or outside the field, try S+1,
+        /// S-1, S+2, S-2 ... up to 5 either way (none under 0) and take the first free pass inside the field. Only on
+        /// the turn side - the arrow changes the side. Returns the lanes over (rowSkipsWidth), or -1: nothing free.
+        /// </summary>
+        private int NoPlanPickLane(bool isAB)
+        {
+            int s = Math.Max(0, Properties.Settings.Default.set_youSkipWidth - 1);
+            int cur = isAB ? mf.ABLine.howManyPathsAway : mf.curve.howManyPathsAway;
+            bool same = isAB ? mf.ABLine.isHeadingSameWay : mf.curve.isHeadingSameWay;
+            int dir = ((isTurnLeft && !same) || (!isTurnLeft && same)) ? 1 : -1;     // as GetNextNotWorkedTrack
+            bool haveTrk = mf.trk.idx >= 0 && mf.trk.idx < mf.trk.gArr.Count;
+            double w = mf.tool.width - mf.tool.overlap;
+            for (int k = 0; k <= 10; k++)
+            {
+                int u = s + (k == 0 ? 0 : (k % 2 == 1 ? (k + 1) / 2 : -(k / 2)));      // S, S+1, S-1, S+2, S-2 ...
+                if (u < 0) continue;
+                int lane = u + 1;
+                if (haveTrk && mf.trk.gArr[mf.trk.idx].workedTracks.Contains(cur + dir * lane)) continue;
+                double turnOffset = w * lane + (isTurnLeft ? -mf.tool.offset * 2.0 : mf.tool.offset * 2.0);
+                if (!NoPlanTargetInField(Math.Abs(turnOffset))) continue;
+                return lane;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Rule A (owner 02.12.): autosteer off, no plan, the tractor across the rows (over 45 degrees): the pass to guide
+        /// to is the first one IN FRONT of the tractor (the way it faces - also while reversing, never one behind it) that
+        /// is far enough for the entry turn. Worked out from the position alone: standing changes nothing, backing up may
+        /// bring a nearer pass while it is still in front. refDist = the guidance look point in pass units (pass n has
+        /// its centre at n), lineHeading = the line's heading there, look = the point refDist was measured at.
+        /// </summary>
+        public bool TryPassAhead(double refDist, double lineHeading, vec2 look, out int idx)
+        {
+            idx = 0;
+            if (!NoPlanAutoTurn || mf.isBtnAutoSteerOn || isYouTurnTriggered) return false;
+            double w = mf.tool.width - mf.tool.overlap;
+            if (w < 0.1) return false;
+            double s = Math.Sin(mf.fixHeading - lineHeading);
+            if (Math.Abs(s) < 0.7071) return false;                 // along the rows: the nearest pass, as stock
+            //refDist was measured at the look point ahead of the pivot - back to the pivot (right of the line = +)
+            vec3 piv = mf.pivotAxlePos;
+            double rx = Math.Cos(lineHeading), ry = -Math.Sin(lineHeading);
+            double p = refDist + ((((piv.easting - look.easting) * rx) + ((piv.northing - look.northing) * ry)) / w);
+            //REQ 2026-12-02-3: the room the approach itself will ask for (+ margin) - with less, the pick still held a
+            //pass the approach could only lead back to along the straight, and engaging drove the cross line
+            double need = PassAheadNeed(lineHeading) / w;
+            idx = s > 0 ? (int)Math.Ceiling(p + need - 1e-6) : (int)Math.Floor(p - need + 1e-6);
+            return true;
+        }
+
+        private const double lineHoldMargin = 0.5;
+
+        /// <summary>
+        /// REQ 2026-12-03-1 (owner 03.12.): "on the line" - the ONE test the line pick (HoldLine), the plan's pass
+        /// (PlanSeed through HoldLine) and the line approach all use: no more than half a working width + 0,5 m off the
+        /// line and along it within 45 deg (either way along the row).
+        /// </summary>
+        public bool IsOnLine(double off, double angleToLine)
+        {
+            double w = mf.tool.width - mf.tool.overlap;
+            return Math.Abs(off) <= 0.5 * w + lineHoldMargin && Math.Abs(Math.Sin(angleToLine)) < 0.7071;
+        }
+
+        private bool turnDroppedOffLine;
+
+        /// <summary>
+        /// REQ 2026-12-03-2 (owner 03.12.): with a plan, a turn that has not started belongs to a vehicle on its pass.
+        /// Stepped off it by a full working width (the plan's step-off measure, at least 3 m) - away to refill, round an
+        /// obstacle, along the headland - the drawn turn is dropped and not built again while the vehicle stays off:
+        /// driven from there it would start far from the tractor, and fired by hand-driving through its trigger window
+        /// it took over autosteer instead of the line approach. Off the line the approach applies; back on the line the
+        /// turn is drawn again as always. True = no turn now (the caller skips building and triggering it).
+        /// </summary>
+        public bool DropTurnOffLine()
+        {
+            if (!mf.tnl.IsFeatureOn || !isYouTurnBtnOn || isYouTurnTriggered || !mf.plan.IsRuntimeOn
+                || mf.trk.idx < 0 || mf.trk.idx >= mf.trk.gArr.Count)
+            {
+                turnDroppedOffLine = false;
+                return false;
+            }
+
+            double lateral = mf.trk.gArr[mf.trk.idx].mode == TrackMode.AB
+                ? mf.ABLine.distanceFromCurrentLinePivot : mf.curve.distanceFromCurrentLinePivot;
+            double off = Math.Abs(lateral);
+            if (off < Math.Max(CTurnPlan.passDoneStepMin, mf.tool.width - mf.tool.overlap))
+            {
+                if (turnDroppedOffLine) Log.EventWriter("Turn: back on the pass (" + off.ToString("N1") + " m off) - turn drawn again");
+                turnDroppedOffLine = false;
+                return false;
+            }
+
+            if (youTurnPhase != 0 || ytList.Count > 0) ResetCreatedYouTurn();
+            if (!turnDroppedOffLine)
+                Log.EventWriter("Turn: " + off.ToString("N1") + " m off the pass (a full working width) - turn dropped, the line approach applies");
+            turnDroppedOffLine = true;
+            return true;
+        }
+
+        private int planHeldLogged = int.MinValue;
+
+        /// <summary>
+        /// REQ 2026-12-03-1: the plan's first open pass as the line pick - with the auto turn on and no turn running,
+        /// whatever autosteer does (it was autosteer OFF only, so engaging / dropping autosteer moved the line), never over
+        /// a pass the turn holds. Off the line only: HoldLine runs after it and keeps the line being driven.
+        /// </summary>
+        public bool PlanSeed(bool passPinned, int cur, out int idx)
+        {
+            idx = 0;
+            if (isYouTurnTriggered || !isYouTurnBtnOn || !mf.plan.TryGuidanceOffset(out idx)) return false;
+            if (!passPinned) return true;
+            if (idx != cur && planHeldLogged != cur)
+            {
+                planHeldLogged = cur;
+                Log.EventWriter("Plan pass " + idx + " waits - pass " + cur + " is held by the turn");
+            }
+            return false;
+        }
+        private int holdLoggedOn = int.MinValue, holdLoggedPick = int.MinValue;
+
+        /// <summary>
+        /// REQ 2026-12-03-1 (owner 03.12.): the line being driven along the row stays the guidance line until the vehicle
+        /// leaves it by more than half a working width + 0,5 m - only then does the pick (the plan's first open pass with
+        /// autosteer off, else the nearest) move it. Autosteer on or off never moves it. Across the rows (over 45 deg) the
+        /// pick ahead / the plan decide as before. refDist in passes at the look point, lastIdx = the pass the line is on.
+        /// </summary>
+        public bool HoldLine(double refDist, int lastIdx, int pick, bool lineValid, double lineHeading)
+        {
+            if (!lineValid || pick == lastIdx || !mf.tnl.IsFeatureOn || !isYouTurnBtnOn || isYouTurnTriggered) return false;
+            double w = mf.tool.width - mf.tool.overlap;
+            if (w < 0.1) return false;
+            double off = Math.Abs(refDist - lastIdx) * w;
+            if (!IsOnLine(off, mf.fixHeading - lineHeading)) return false;
+            if (holdLoggedOn != lastIdx || holdLoggedPick != pick)
+            {
+                holdLoggedOn = lastIdx; holdLoggedPick = pick;
+                Log.EventWriter("Line held on pass " + lastIdx + " (" + off.ToString("N1") + " m off it) - pick " + pick
+                    + " waits until the vehicle leaves it");
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Rule B (owner 02.12.): without a plan the turn's target pass must lie inside the field - probed 3 and 10 m back
+        /// from the pivot along the row, moved sideways by the turn offset to the turn side, inside the turn area.
+        /// No boundary: nothing to judge, true.
+        /// </summary>
+        private bool NoPlanTargetInField(double turnOffset)
+        {
+            if (mf.bnd.bndList.Count == 0) return true;
+            double h = mf.fixHeading, side = isTurnLeft ? -1.0 : 1.0;
+            double fx = Math.Sin(h), fy = Math.Cos(h), rx = Math.Cos(h) * side, ry = -Math.Sin(h) * side;
+            foreach (double back in new[] { 3.0, 10.0 })
+            {
+                var pt = new vec3(mf.pivotAxlePos.easting - (fx * back) + (rx * turnOffset),
+                    mf.pivotAxlePos.northing - (fy * back) + (ry * turnOffset), h);
+                if (mf.bnd.IsPointInsideTurnArea(pt) == 0) return true;
+            }
+            return false;
+        }
+
+        private DateTime noTargetLogged = DateTime.MinValue;
+
+        /// <summary>rule B: no pass to turn to on this side - nothing drawn, the turn waits (logged every 20 s at most)</summary>
+        private bool NoPlanNoTarget(int skip)
+        {
+            if ((DateTime.UtcNow - noTargetLogged).TotalSeconds > 20)
+            {
+                noTargetLogged = DateTime.UtcNow;
+                Log.EventWriter("No plan: no not-worked pass inside the field on the " + (isTurnLeft ? "left" : "right")
+                    + " (skip " + skip + ", up to 5 either way) - no turn");
+            }
+            ResetCreatedYouTurn();
+            return false;
+        }
+
+        /// <summary>Spacing to the next row the way GetUTurnDepth works it out (tool width less overlap, skips, offset).</summary>
+        public double SketchSpacing()
+        {
+            double o = Math.Abs((mf.tool.width - mf.tool.overlap) * rowSkipsWidth) + Math.Abs(mf.tool.offset * 2.0);
+            return Math.Max(1.0, o);
+        }
+
+        /// <summary>
+        /// The U or the K for the picture: built like BuildRigidUTurn / BuildRigidKTurn for a straight limit line square
+        /// to the row, right turn, at the planning speed, with the given radii (the panel's values, never tighter than
+        /// the tractor allows, as PlanRadii) and side offset; without the run past the row a pulled implement gets.
+        /// The K as the driver drives it: the exit to just past the end of its arc, the reverse to KRevPastStop
+        /// behind the start of part 2, then part 2.
+        /// </summary>
+        public TurnSketch SketchTurn(bool isK, double wishOut, double wishIn, double offset)
+        {
+            double floor = MinTurnRadius() / turnCurvReserve;
+            double rOut = Math.Max(1.0, Math.Max(wishOut, floor)), rIn = Math.Max(1.0, Math.Max(wishIn, floor));
+            double kOut = 1.0 / rOut, kIn = 1.0 / rIn, kT = Math.Max(kOut, kIn);
+            double speed = turnPlanSpeed / 3.6, sigma = TurnSigma(speed);
+            double o = SketchSpacing();
+            const double ds = 0.2, h = Math.PI / 2;
+            var sk = new TurnSketch { Spacing = o };
+
+            if (!isK)
+            {
+                // BuildRigidUTurn.MakeSegs with the connector square to the row
+                double eT = o + offset;
+                var segs = new List<CurvSeg> { SegLine(2.6) };
+                CurvSeg entryTurn;
+                double w2 = CurvEndX(new[] { SegTurn(h, 1, kOut), SegTurn(h, 1, kIn) }, sigma);
+                if (eT >= w2)
+                {
+                    segs.Add(SegTurn(h, 1, kOut));
+                    if (eT - w2 > 0.05) segs.Add(SegLine(eT - w2));
+                    entryTurn = SegTurn(h, 1, kIn);
+                }
+                else
+                {
+                    double wTight = CurvEndX(new[] { SegDip(Math.PI, 1, kT, kT) }, sigma);
+                    double kDip = kT;
+                    if (eT > wTight + 0.01)
+                    {
+                        double lo = 0, hi = kT;
+                        for (int i = 0; i < 30; i++)
+                        {
+                            double mid = (lo + hi) / 2;
+                            if (CurvEndX(new[] { SegDip(Math.PI, 1, kT, mid) }, sigma) > eT) lo = mid; else hi = mid;
+                        }
+                        kDip = (lo + hi) / 2;
+                    }
+                    entryTurn = SegDip(Math.PI, 1, kT, kDip);
+                    double wDip = CurvEndX(new[] { entryTurn }, sigma);
+                    if (eT > wDip + 0.01 && Math.Abs(kOut - kIn) > 1e-6)
+                    {
+                        CurvSeg[] Two(double s) => new[] { SegTurn(h, 1, kT + s * (kOut - kT)), SegTurn(Math.PI - h, 1, kT + s * (kIn - kT)) };
+                        double lo = 0, hi = 1;
+                        for (int i = 0; i < 30; i++)
+                        {
+                            double mid = (lo + hi) / 2;
+                            if (CurvEndX(Two(mid), sigma) < eT) lo = mid; else hi = mid;
+                        }
+                        CurvSeg[] two = Two((lo + hi) / 2);
+                        if (CurvEndX(two, sigma) > wDip)
+                        {
+                            segs.Add(two[0]);
+                            entryTurn = two[1];
+                            wDip = CurvEndX(two, sigma);
+                        }
+                    }
+                    eT = wDip;
+                }
+                segs.AddRange(EntryOntoRow(entryTurn, eT - o, sigma, speed, out _, out _));
+                sk.Fwd1 = BuildCurvPath(segs, sigma, ds, null);
+            }
+            else
+            {
+                // BuildRigidKTurn with the connector square to the row (along +x)
+                List<vec2> exitPath = BuildCurvPath(new[] { SegLine(2.6), SegTurn(h, 1, kOut) }, sigma, ds, null);
+                vec2 p1 = exitPath[exitPath.Count - 1];
+                List<vec2> plain = BuildCurvPath(new[] { SegTurn(h, 1, kIn) }, sigma, ds, null);
+                double plainX = plain[plain.Count - 1].northing;
+                List<vec2> e = BuildCurvPath(EntryOntoRow(SegTurn(h, 1, kIn), offset, sigma, speed, out _, out _), sigma, ds, null);
+                double entryS = o + offset - plainX - p1.easting;
+                double sx = p1.easting + entryS, sy = p1.northing;
+                var entry = new List<vec2>(e.Count);
+                for (int i = 0; i < e.Count; i++) entry.Add(new vec2(sx + e[i].northing, sy - e[i].easting));
+
+                sk.Fwd1.AddRange(exitPath);
+                if (entryS >= 0.05)
+                {
+                    // fits forward: along the connector to the entry, the entry - one pass
+                    int n = Math.Max(1, (int)Math.Round(entryS / ds));
+                    for (int i = 1; i < n; i++) sk.Fwd1.Add(new vec2(p1.easting + (entryS * i / n), sy));
+                    sk.Fwd1.AddRange(entry);
+                }
+                else
+                {
+                    const double revE = 1.5, stopRun = 1.0;   // part 2 starts 1.5 m behind the entry; ~1 m to stop after the cue
+                    double xStop = p1.easting + stopRun, xBack = sx - revE - KRevPastStop;
+                    int nf = (int)Math.Round(stopRun / ds);
+                    for (int i = 1; i <= nf; i++) sk.Fwd1.Add(new vec2(p1.easting + (stopRun * i / nf), sy));
+                    int nr = Math.Max(2, (int)Math.Round((xStop - xBack) / ds));
+                    for (int i = 0; i <= nr; i++) sk.Rev.Add(new vec2(xStop - ((xStop - xBack) * i / nr), sy));
+                    int nb = Math.Max(1, (int)Math.Round((sx - xBack) / ds));
+                    for (int i = 0; i < nb; i++) sk.Fwd2.Add(new vec2(xBack + ((sx - xBack) * i / nb), sy));
+                    sk.Fwd2.AddRange(entry);
+                }
+            }
+
+            double top = double.MinValue;
+            foreach (List<vec2> l in new[] { sk.Fwd1, sk.Rev, sk.Fwd2 })
+                for (int i = 0; i < l.Count; i++) top = Math.Max(top, l[i].northing);
+            sk.Limit = top + 0.2;
+            return sk;
         }
 
         /// <summary>Lateral offset of the entry for this turn side (+ = beyond the new row, - = inside it).</summary>
@@ -4001,6 +4447,18 @@ namespace AgOpenGPS
             mf.p_239.pgn[mf.p_239.uturn] = 0;
         }
 
+        /// <summary>
+        /// REQ 2026-12-03-1: the guidance pass changed (driven onto the next one by hand, the pick ahead moved on). A turn
+        /// drawn but not started belongs to the pass it was drawn from - drop it, the next fix draws it from the new pass.
+        /// A started turn and the line approach own the pass (it is pinned then) and are left alone.
+        /// </summary>
+        public void OnPassChanged(int from, int to)
+        {
+            if (!mf.tnl.IsFeatureOn || isYouTurnTriggered || youTurnPhase == 0) return;
+            ResetCreatedYouTurn();
+            Log.EventWriter("Turn: pass " + from + " -> " + to + " before the turn started - turn drawn again from the new pass");
+        }
+
         public void ResetCreatedYouTurn()
         {
             youTurnPhase = 0;
@@ -4168,8 +4626,8 @@ namespace AgOpenGPS
         /// </summary>
         public void UpdateApproachPreview()
         {
-            if (!mf.tnl.IsFeatureOn || !isYouTurnBtnOn || mf.isBtnAutoSteerOn
-                || isYouTurnTriggered || !mf.plan.IsRuntimeOn)
+            //REQ 2026-12-02-2: also without a plan (the pass is then rule A's, the direction from the field)
+            if (!mf.tnl.IsFeatureOn || !isYouTurnBtnOn || mf.isBtnAutoSteerOn || isYouTurnTriggered)
             {
                 previewList.Clear();
                 previewLastWhy = null;
@@ -4272,31 +4730,9 @@ namespace AgOpenGPS
             if (!mf.tnl.IsFeatureOn || !isYouTurnBtnOn || isYouTurnTriggered) return;
             if (mf.trk.idx < 0 || mf.trk.idx >= mf.trk.gArr.Count) return;
 
-            //The pass to go back to is the one the PLAN calls next, not the one guidance
-            //happens to sit on. Field 2026-08-15: finishing a pass with autosteer off does
-            //not always swap the line, so the approach led back to the pass just driven -
-            //and only switching autosteer off and on again fixed it, because the seeding in
-            //CABLine runs on autosteer OFF only. Retarget here, then build on the next fix:
-            //the line's reference point (rEastAB / rEastCu) is still on the OLD pass now.
-            if (mf.plan.TryGuidanceOffset(out int planIdx))
-            {
-                bool isAB = mf.trk.gArr[mf.trk.idx].mode == TrackMode.AB;
-                int curIdx = isAB ? mf.ABLine.howManyPathsAway : mf.curve.howManyPathsAway;
-                if (curIdx != planIdx)
-                {
-                    if (isAB) { mf.ABLine.howManyPathsAway = planIdx; mf.ABLine.isABValid = false; }
-                    else { mf.curve.howManyPathsAway = planIdx; mf.curve.isCurveValid = false; }
-
-                    //hold it against the position re-pick until the plan moves on from it
-                    approachHoldPass = true;
-                    heldEntry = null;
-                    approachPending = true;
-
-                    Log.EventWriter("LineApproach: target pass " + curIdx + " -> " + planIdx
-                        + " (plan), building on the next fix");
-                    return;
-                }
-            }
+            //REQ 2026-12-03-1: engaging autosteer no longer moves the line to the plan's pass (was the retarget of
+            //field 2026-08-15) - the line stays the one the vehicle is on; with autosteer off the plan already leads
+            //the line to its pass (CABLine / CABCurve), and the plan picks the next turn's target as always.
 
             if (!TryBuildApproachPath(out List<vec3> path, out string why, out bool reverseOnly))
             {
@@ -4330,6 +4766,8 @@ namespace AgOpenGPS
         /// is what lets the preview ask the same question once a second without changing
         /// anything (REQ 2026-08-15-8).
         /// </summary>
+        private bool approachFlipLogged, approachFieldFlipLogged;
+
         public bool TryBuildApproachPath(out List<vec3> path, out string why)
         {
             return TryBuildApproachPath(out path, out why, out _);
@@ -4356,7 +4794,8 @@ namespace AgOpenGPS
             //where a 90 deg test flips on a couple of degrees of yaw and the target jumps
             //180 deg - that is how an earlier version aimed out of the field (f05tl-14).
             CPlanEntry entry = mf.plan.IsRuntimeOn ? mf.plan.CurrentEntry() : null;
-            if (entry == null)
+            bool noPlan = NoPlanAutoTurn;     // REQ 2026-12-02-2: without a plan the field gives the direction
+            if (entry == null && !noPlan)
             {
                 why = "no plan pass to lead back to";
                 return false;
@@ -4374,9 +4813,20 @@ namespace AgOpenGPS
                 lineHead = mf.curve.manualUturnHeading;
             }
 
-            if (!entry.isSameWay) lineHead += Math.PI;
+            if (entry != null && !entry.isSameWay) lineHead += Math.PI;
             if (lineHead >= glm.twoPI) lineHead -= glm.twoPI;
             else if (lineHead < 0) lineHead += glm.twoPI;
+
+            //REQ 2026-12-02-2: no plan - into the row the way the field lies (more room along the row)
+            if (entry == null)
+            {
+                double roomA = RoomAlongRow(rE, rN, lineHead), roomB = RoomAlongRow(rE, rN, lineHead + Math.PI);
+                if (roomB > roomA)
+                {
+                    lineHead += Math.PI;
+                    if (lineHead >= glm.twoPI) lineHead -= glm.twoPI;
+                }
+            }
 
             //The plan's direction is an ASSUMPTION: isSameWay alternates by pass order, which
             //holds while the field is worked serpentine from the start. Open a field and resume
@@ -4389,26 +4839,32 @@ namespace AgOpenGPS
             //when the vehicle stands square to the row, which is exactly when this is built.
             double roomPlan = RoomAlongRow(rE, rN, lineHead);
             double roomBack = RoomAlongRow(rE, rN, lineHead + Math.PI);
-            if (roomPlan < roomProbeStep && roomBack >= roomProbeStep)
+            bool flipped = roomPlan < roomProbeStep && roomBack >= roomProbeStep;
+            if (flipped)
             {
                 lineHead += Math.PI;
                 if (lineHead >= glm.twoPI) lineHead -= glm.twoPI;
-                Log.EventWriter("LineApproach: plan says the pass runs the other way, but there is "
-                    + roomBack.ToString("N0") + " m of field that way and none the plan's way"
-                    + " - approach flipped");
+                //REQ 2026-12-03-2: the preview asks every second - logged when it changes, not every time
+                if (!approachFlipLogged)
+                    Log.EventWriter("LineApproach: plan says the pass runs the other way, but there is "
+                        + roomBack.ToString("N0") + " m of field that way and none the plan's way"
+                        + " - approach flipped");
             }
+            approachFlipLogged = flipped;
 
             vec3 piv = mf.pivotAxlePos;
             double rowX = Math.Sin(lineHead), rowY = Math.Cos(lineHead);
             double y0 = Math.Abs((piv.easting - rE) * rowY - (piv.northing - rN) * rowX);
             double alpha = AngleDiff(mf.fixHeading, lineHead);
 
-            //on the pass and pointing along it: there is nothing to lead back to
-            //(REQ 2026-11-16-1: 20 deg, was 10 - a driver who steers onto the pass by hand is rarely
-            //that square to it, and was sent along the cross line instead of straight onto the pass)
-            if (y0 < 0.5 * (mf.tool.width - mf.tool.overlap) && Math.Abs(alpha) < 0.349)
+            //REQ 2026-12-03-1 (owner 03.12.): ONE rule with the line pick - on the line (half a width + 0,5 m, along the
+            //row within 45 deg) there is nothing to lead back to, autosteer carries on along it; off it (back from
+            //refilling, across the headland) the approach along the turn line (was: on the pass and under 20 deg, then
+            //only across the rows - a driver steering by hand got the cross line, one coming back from afar got none)
+            if (IsOnLine(y0, alpha))
             {
-                why = "already on the pass";
+                why = "on the line (" + ((int)Math.Abs(glm.toDegrees(alpha))) + " deg, " + y0.ToString("N1")
+                    + " m off) - carries on along it";
                 return false;
             }
 
@@ -4424,15 +4880,15 @@ namespace AgOpenGPS
             double backHead = lineHead + Math.PI;
             if (backHead >= glm.twoPI) backHead -= glm.twoPI;
 
-            List<vec2> effAhead = mf.tnl.GetEffPolylineByRay(rowRef, lineHead, out _, out double dAhead);
-            List<vec2> effBack = mf.tnl.GetEffPolylineByRay(rowRef, backHead, out _, out double dBack);
+            List<vec2> effAhead = mf.tnl.GetEffPolylineByRay(rowRef, lineHead, out int liAhead, out double dAhead);
+            List<vec2> effBack = mf.tnl.GetEffPolylineByRay(rowRef, backHead, out int liBack, out double dBack);
 
-            List<vec2> eff; double entryAt;
+            List<vec2> eff; double entryAt; int effLine;
             if (effAhead != null && dAhead >= 0 && (effBack == null || dBack < 0 || dAhead <= dBack))
-            { eff = effAhead; entryAt = dAhead; }
+            { eff = effAhead; entryAt = dAhead; effLine = liAhead; }
             else if (effBack != null && dBack >= 0)
-            { eff = effBack; entryAt = -dBack; }
-            else { eff = null; entryAt = -1; }
+            { eff = effBack; entryAt = -dBack; effLine = liBack; }
+            else { eff = null; entryAt = -1; effLine = -1; }
 
             if (eff == null || Math.Abs(entryAt) > approachEntryMax)
             {
@@ -4442,6 +4898,23 @@ namespace AgOpenGPS
             }
 
             vec2 cross = new vec2(rE + rowX * entryAt, rN + rowY * entryAt);
+
+            //REQ 2026-12-04-1 (owner 03.12.): the entry ALWAYS turns into the field - the row is entered on the field
+            //side of the turn line it crosses. The plan's way and the fence check above are a first guess only: a vehicle
+            //a little past the cross line (in the headland, or outside the fence) got the plan's way there, and the
+            //entry radius led out of the field. y0, alpha and the crossing do not depend on which way the row runs.
+            bool fieldFlip = !mf.tnl.IsFieldSide(effLine, cross.easting + rowX * 2.0, cross.northing + rowY * 2.0);
+            if (fieldFlip)
+            {
+                lineHead += Math.PI;
+                if (lineHead >= glm.twoPI) lineHead -= glm.twoPI;
+                rowX = -rowX; rowY = -rowY;
+                if (!approachFieldFlipLogged)
+                    Log.EventWriter("LineApproach: entry turned toward the field (it led to the fence side of turn line "
+                        + effLine + ")");
+            }
+            approachFieldFlipLogged = fieldFlip;
+
             if (!TryTurnLineDir(eff, cross, out double tx, out double ty))
             {
                 why = "turn line has no usable segment";
@@ -4470,37 +4943,10 @@ namespace AgOpenGPS
             //curvature transitions the steering can follow - so its tangent points sit further from
             //the corner than R * tan(delta / 2) of a plain arc. A turn that is symmetric about its
             //bisector ends at (T sin delta, T + T cos delta), which gives T from where it ends.
-            PlanRadii(out _, out double rPlanIn);
-            double R = Math.Max(2.0, rPlanIn);
-            double apSigma = TurnSigma(turnPlanSpeed / 3.6);
-            List<vec2> entryTurn = BuildCurvPath(new[] { SegTurn(absDelta, 1, 1.0 / R) }, apSigma, 0.2, null);
-            double sinDelta = Math.Sin(absDelta);
-            double d = sinDelta > 0.05 ? entryTurn[entryTurn.Count - 1].easting / sinDelta : R * Math.Tan(0.5 * absDelta);
-
-            //room for the entry arc: the fillet eats d*sin(delta) of lateral offset, plus
-            //half a machine width the driver asked for (2026-08-15) - that margin doubles
-            //as the hysteresis that keeps this from flapping right at the threshold
-            //user 16.11.: the entry onto the row gets the learned side offset of the side it turns to,
-            //like the U - a pulled implement cuts this corner just the same. The turn then ends that far
-            //beyond the row (it starts later on the line by dOff / sin(delta)) and comes back over the
-            //counter-turn of EntryOntoRow.
-            //(16.11. evening: + the run past the row a pulled implement needs, tried out on this entry
-            //exactly as the U does - the learned part alone is near 0 for a pulled implement)
-            double apAsked = sinDelta > 0.05 ? UOffsetForSide(delta < 0) : 0;
-            double apExtra = sinDelta > 0.05
-                ? FindTrailExtra(x =>
-                {
-                    double ox = x;      // user 17.11.: geometry alone, the offset goes on top
-                    List<vec2> tp = BuildCurvPath(EntryOntoRow(SegTurn(absDelta, 1, 1.0 / R), ox, apSigma, turnPlanSpeed / 3.6, out _, out _), apSigma, 0.25, null);
-                    double ds0 = d - (ox / sinDelta);       // the crossing with the row, from the turn start
-                    for (int i = 0; i < tp.Count; i++) tp[i] = new vec2(tp[i].easting, tp[i].northing - ds0);
-                    return tp;
-                }, 0, 0, absDelta)
-                : 0;
-            double apOff = apAsked + apExtra;
-            apLastAsked = apAsked; apLastExtra = apExtra;
-            double dStart = sinDelta > 0.05 ? d - apOff / sinDelta : d;
-            double need = dStart * Math.Sin(absDelta) + 0.5 * mf.tool.width;
+            //REQ 2026-12-02-3: worked out in ApproachGeometry, which the pass pick without a plan asks too
+            ApGeo ag = ApproachGeometry(delta);
+            double R = ag.R, apSigma = ag.Sigma, d = ag.D, apOff = ag.Asked + ag.Extra, dStart = ag.DStart, need = ag.Need;
+            apLastAsked = ag.Asked; apLastExtra = ag.Extra;
 
             vec2 tanPar = new vec2(cross.easting - tx * dStart, cross.northing - ty * dStart);
             vec2 tanRow = new vec2(cross.easting + rowX * d, cross.northing + rowY * d);
@@ -4790,10 +5236,10 @@ namespace AgOpenGPS
                         ytList[ytList.Count - 1].heading)) < 0.14) return -1;
                 return 1;
             }
-            //field 2026-07-16: FORWARD only after a full vehicle length of reverse
-            //past the stop point - flipping right at it proved too early on the field
+            //field 2026-07-16: FORWARD only after some reverse past the stop point - flipping right at it
+            //proved too early on the field (REQ 2026-12-02-1: KRevPastStop instead of a whole wheelbase)
             if (kTurnStage == 2)
-                return (kRevReached && kRevExtraDist > mf.vehicle.VehicleConfig.Wheelbase) ? 1 : -1;
+                return (kRevReached && kRevExtraDist > KRevPastStop) ? 1 : -1;
             return 1;
         }
 
@@ -4889,13 +5335,12 @@ namespace AgOpenGPS
                             kRevExtraDist = 0;
                         }
 
-                        //field 2026-07-16: the stop point alone proved too shallow -
-                        //keep reversing a full vehicle length PAST it before part 2
-                        //(and the FORWARD cue) are allowed
+                        //field 2026-07-16: the stop point alone proved too shallow - keep reversing
+                        //KRevPastStop PAST it before part 2 (and the FORWARD cue) are allowed
+                        //(REQ 2026-12-02-1: was a whole wheelbase)
                         if (kRevReached && mf.isReverse)
                             kRevExtraDist += Math.Abs(mf.distanceCurrentStepFix);
-                        bool kRevFar = kRevReached
-                            && kRevExtraDist > mf.vehicle.VehicleConfig.Wheelbase;
+                        bool kRevFar = kRevReached && kRevExtraDist > KRevPastStop;
 
                         //field fix 2a (2026-07-10): a power-shuttle reverser flips
                         //reverse->forward without the speed dropping under the stop

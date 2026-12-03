@@ -1,6 +1,7 @@
 using AgOpenGPS.Core.Translations;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace AgOpenGPS
@@ -83,9 +84,19 @@ namespace AgOpenGPS
             // ---- the counter-turn back onto the row (user 16.11.)
             var gS = new GroupBox { Text = gStr.gsSGroup, Font = fBold, Location = new Point(10, 108), Size = new Size(500, 332) };
             Controls.Add(gS);
-            nudSAngle = AddRow(gS, gStr.gsSMaxAngle, 30, 3, 35, 0, 1M);
-            nudSRate = AddRow(gS, gStr.gsSSteerRate, 76, 1, 60, 0, 1M);
-            nudSMin = AddRow(gS, gStr.gsSMinOffset, 122, 0, 1, 2, 0.05M);
+            //REQ 2026-12-02-2: one sentence what S is, the three values a row lower, a sketch under them
+            gS.Controls.Add(new Label
+            {
+                Text = gStr.gsSDesc, Font = new Font("Tahoma", 9F), ForeColor = Color.DimGray,
+                Location = new Point(12, 24), Size = new Size(476, 40)
+            });
+            nudSAngle = AddRow(gS, gStr.gsSMaxAngle, 70, 3, 35, 0, 1M);
+            nudSRate = AddRow(gS, gStr.gsSSteerRate, 116, 1, 60, 0, 1M);
+            nudSMin = AddRow(gS, gStr.gsSMinOffset, 162, 0, 1, 2, 0.05M);
+            var pbS = new PictureBox { Location = new Point(12, 210), Size = new Size(476, 116), BackColor = Color.White };
+            pbS.Paint += (s, e) => DrawSSketch(e.Graphics, pbS.ClientRectangle);
+            foreach (NumericUpDown n in new[] { nudSAngle, nudSRate, nudSMin }) n.ValueChanged += (s, e) => pbS.Invalidate();
+            gS.Controls.Add(pbS);
 
             // ---- radius check
             var gRad = new GroupBox { Text = gStr.gsRadiusTitle, Font = fBold, Location = new Point(10, 108), Size = new Size(500, 332) };
@@ -158,6 +169,52 @@ namespace AgOpenGPS
                 timer.Stop();
                 if (mf.turnCal.IsBusy) mf.turnCal.Stop();
             };
+        }
+
+        /// <summary>
+        /// REQ 2026-12-02-2: what S does, seen from above - the entry turn comes in, ends off the row by the offset, the
+        /// S (at most the wheel angle and steering speed above) brings it onto the row, then straight on. The S is drawn
+        /// longer for a smaller angle; under the threshold there is no S.
+        /// </summary>
+        private void DrawSSketch(Graphics g, Rectangle r)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            double ang = (double)nudSAngle.Value, rate = (double)nudSRate.Value, min = (double)nudSMin.Value;
+            float rowY = r.Bottom - 34, off = 20, yA = rowY - off;
+            float x0 = r.Left + 8, xTurnEnd = r.Left + 92, xS = r.Left + 150;
+            float sLen = (float)Math.Max(70, Math.Min(230, 70 + ((35 - ang) * 6)));
+            float xE = Math.Min(r.Right - 40, xS + sLen);
+            using (var f = new Font("Tahoma", 8.5F))
+            using (var fb = new Font("Tahoma", 8.5F, FontStyle.Bold))
+            using (var row = new Pen(Color.FromArgb(56, 201, 214), 1.6f) { DashStyle = DashStyle.Dash })
+            using (var path = new Pen(Color.FromArgb(60, 175, 95), 2.6f))
+            using (var sPen = new Pen(Color.FromArgb(235, 150, 40), 3.2f))
+            using (var dim = new Pen(Color.FromArgb(120, 100, 160), 1.2f))
+            using (var sB = new SolidBrush(Color.FromArgb(190, 110, 20)))
+            using (var dimB = new SolidBrush(Color.FromArgb(120, 100, 160)))
+            {
+                g.DrawLine(row, r.Left + 4, rowY, r.Right - 4, rowY);
+                g.DrawString(gStr.gsSSketchRow, f, Brushes.Teal, r.Right - 34, rowY + 2);
+
+                // entry turn from above onto a line parallel to the row, off by the offset, then a short straight
+                g.DrawBezier(path, x0, r.Top + 6, x0 + 6, yA - 6, xTurnEnd - 40, yA, xTurnEnd, yA);
+                g.DrawLine(path, xTurnEnd, yA, xS, yA);
+                g.DrawString(gStr.gsSSketchEntry, f, Brushes.SeaGreen, x0 + 14, r.Top + 4);
+
+                // the S back onto the row, then straight on along it
+                g.DrawBezier(sPen, xS, yA, xS + (sLen * 0.5f), yA, xE - (sLen * 0.5f), rowY, xE, rowY);
+                g.DrawLine(path, xE, rowY, r.Right - 4, rowY);
+                g.DrawString("S  " + ang.ToString("0") + "°, " + rate.ToString("0") + "°/s", fb, sB, xS + (sLen * 0.25f), yA - 22);
+
+                // the offset
+                float xo = xS - 14;
+                g.DrawLine(dim, xo, yA, xo, rowY);
+                g.DrawLine(dim, xo - 4, yA + 4, xo, yA); g.DrawLine(dim, xo + 4, yA + 4, xo, yA);
+                g.DrawLine(dim, xo - 4, rowY - 4, xo, rowY); g.DrawLine(dim, xo + 4, rowY - 4, xo, rowY);
+                g.DrawString(gStr.gsSSketchOffset, f, dimB, xo - 52, yA + 2);
+
+                g.DrawString(string.Format(gStr.gsSSketchNoS, min.ToString("0.00")), f, Brushes.DimGray, r.Left + 8, rowY + 12);
+            }
         }
 
         private void ShowTab(int idx)

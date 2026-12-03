@@ -205,7 +205,8 @@ namespace AgOpenGPS
 
                 //turn limit lines: dropping autosteer mid-turn aborts the turn for this pass;
                 //the youturn button stays armed so it can re-engage on the next pass.
-                if (tnl.IsFeatureOn && (yt.isYouTurnTriggered || yt.youTurnPhase == 10))
+                //REQ 2026-12-03-1: only a turn that has started - a turn just drawn stays (autosteer never redraws it)
+                if (tnl.IsFeatureOn && yt.isYouTurnTriggered)
                 {
                     yt.RestorePreTriggerState();
                     yt.ResetYouTurn();
@@ -231,9 +232,11 @@ namespace AgOpenGPS
                     if (sounds.isSteerSoundOn) sounds.sndAutoSteerOn.Play();
 
                     //redraw uturn if btn enabled.
+                    //REQ 2026-12-03-1: not with the turn lines - engaging autosteer never starts or redraws a turn there
+                    //(the drawn turn stays, it is drawn again only when the pass changes)
                     if (yt.isYouTurnBtnOn)
                     {
-                        yt.ResetYouTurn();
+                        if (!tnl.IsFeatureOn) yt.ResetYouTurn();
 
                         //REQ 2026-08-15-7: engaging autosteer off the pass asks for the way back
                         //onto it - straight along the turn line, then the entry radius into the
@@ -287,9 +290,8 @@ namespace AgOpenGPS
                     return;
                 }
 
-                //REQ 2026-10-17-2: passes worked with auto turn off are in the coverage -
-                //the plan takes them in before it decides where to go next
-                if (plan.IsRuntimeOn) PlanSyncWithCoverage();
+                //REQ 2026-12-02-4: the plan no longer takes the coverage in by itself here - the driver's
+                //"Skip worked" button does that (and "Start from here" lays it out from the vehicle)
 
                 //NV follow plan: engaging auto turn switches guidance to the track
                 //the plan was built on, so the turns target the plan's passes and
@@ -366,13 +368,6 @@ namespace AgOpenGPS
                 ABLine.isABValid = false;
                 curve.isCurveValid = false;
             }
-        }
-        /// <summary>REQ 2026-10-17-2: catch the plan up with the coverage, and say so.</summary>
-        public void PlanSyncWithCoverage()
-        {
-            int marked = plan.SyncWithCoverage();
-            if (marked > 0)
-                TimedMessageBox(3000, "Turn Plan", string.Format(gStr.gsPlanSynced, marked));
         }
 
         private void btnCycleLines_Click(object sender, EventArgs e)
@@ -2239,8 +2234,46 @@ namespace AgOpenGPS
 
             isPatchesChangingColor = true;
         }
+        // ── REQ 2026-12-02-6 (owner 02.12.): with the turn feature in the config and Automatic turn on (with or
+        // without a plan), the skip button opens the Turn lines window - the AOG skip modes do nothing for
+        // those turns (the plan, or S +-1..5 without one, picks the pass). Otherwise it is AOG's button. ──
+
+        /// <summary>true = the skip button stands for the Turn lines settings</summary>
+        public bool IsTurnSettingsButton
+        {
+            get
+            {
+                return (CFeatureLock.IsOn(CFeatureLock.FeatureTurnApp) || CFeatureLock.IsOn(CFeatureLock.FeatureOrchard))
+                    && tnl != null && tnl.isTurnActive;
+            }
+        }
+
+        private System.Drawing.Image turnSettingsImg;   // one bitmap - Resources.X makes a new one on every call
+
+        /// <summary>the skip button's icon for the state now (called every second); AOG keeps setting its own icons</summary>
+        public void UpdateSkipButtonFace()
+        {
+            if (IsTurnSettingsButton)
+            {
+                if (turnSettingsImg == null) turnSettingsImg = Resources.TurnSettings;
+                if (btnYouSkipEnable.Image != turnSettingsImg) btnYouSkipEnable.Image = turnSettingsImg;
+            }
+            else if (turnSettingsImg != null && btnYouSkipEnable.Image == turnSettingsImg)
+            {
+                //back to AOG's icon for the skip mode it is in
+                btnYouSkipEnable.Image = yt.skipMode == SkipMode.Alternative ? Resources.YouSkipOn
+                    : yt.skipMode == SkipMode.IgnoreWorkedTracks ? Resources.YouSkipWorkedTracks : Resources.YouSkipOff;
+            }
+        }
+
         private void btnYouSkipEnable_Click(object sender, EventArgs e)
         {
+            if (IsTurnSettingsButton)
+            {
+                turnLinesToolStripMenuItem_Click(sender, e);
+                UpdateSkipButtonFace();
+                return;
+            }
             yt.rowSkipsWidth = Properties.Settings.Default.set_youSkipWidth;
             switch (yt.skipMode)
             {

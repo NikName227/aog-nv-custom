@@ -249,10 +249,23 @@ namespace AgOpenGPS
                 //steering, physical nearest = plan target, so this is a no-op from then on.
                 //Field 2026-07-28: also gated to the auto turn button ON - with turns off
                 //the guidance is fully stock (line follows the vehicle, not the plan).
-                if (!mf.isBtnAutoSteerOn && !mf.yt.isYouTurnTriggered
-                    && mf.yt.isYouTurnBtnOn
-                    && mf.plan.TryGuidanceOffset(out int planIdx))
+                //REQ 2026-12-03-1 (owner 03.12.): no longer gated to autosteer OFF - autosteer never moves the line. The
+                //plan's pass is taken only off the line (HoldLine below keeps the line being driven) and never over a pass
+                //the turn holds (it pulled the line back to a half-driven pass after the turn).
+                if (mf.yt.PlanSeed(isPassPinned, howManyPathsAway, out int planIdx))
                     howManyPathsAway = planIdx;
+
+                //REQ 2026-12-02-2 (rule A): no plan, autosteer off, across the rows - the first pass in front of the
+                //tractor the entry turn reaches (heading of the reference curve at the closest point)
+                if (!isPassPinned && track.mode != TrackMode.waterPivot
+                    && mf.yt.TryPassAhead(RefDist, track.curvePts[rA].heading, mf.guidanceLookPos, out int aheadIdx))
+                    howManyPathsAway = aheadIdx;
+
+                //REQ 2026-12-03-1 (owner 03.12.): along the row the line being driven stays until the vehicle leaves it
+                //(half a width + 0,5 m) - switching autosteer off never moves it to the plan's pass
+                if (!isPassPinned && track.mode != TrackMode.waterPivot
+                    && mf.yt.HoldLine(RefDist, lastHowManyPathsAway, howManyPathsAway, isCurveValid, track.curvePts[rA].heading))
+                    howManyPathsAway = lastHowManyPathsAway;
 
                 //F50 t10: a derived orchard pass is ONE line, not a reference for endless
                 //parallel passes. The passes already exist as their own tracks (one per
@@ -262,6 +275,9 @@ namespace AgOpenGPS
                 //the next derived line (auto), not by stepping this one sideways.
                 if (track.isOrchardDerived && mf.trk.isOrchardAuto) howManyPathsAway = 0;
             }
+
+            //REQ 2026-12-03-1: a turn drawn from the pass just left (driven off by hand) is drawn again from the new one
+            if (isCurveValid && howManyPathsAway != lastHowManyPathsAway) mf.yt.OnPassChanged(lastHowManyPathsAway, howManyPathsAway);
 
             if (!isCurveValid || howManyPathsAway != lastHowManyPathsAway || (isHeadingSameWay != lastIsHeadingSameWay && mf.tool.offset != 0))
             {

@@ -344,6 +344,35 @@ namespace AgOpenGPS
         }
 
         /// <summary>
+        /// REQ 2026-12-04-1: true when the point lies on the field side of effective line li, judged by the line's
+        /// segment nearest to it (the same per-segment field side the corridor uses). An unknown line answers true.
+        /// </summary>
+        public bool IsFieldSide(int li, double easting, double northing)
+        {
+            if (li < 0 || li >= lines.Count) return true;
+            EnsureBuilt();
+            var ln = lines[li];
+            int bestI = -1; double best = double.MaxValue;
+            for (int i = 0; i < ln.effExtPts.Count - 1 && i < ln.effExtSegSign.Count; i++)
+            {
+                double ax = ln.effExtPts[i].easting, ay = ln.effExtPts[i].northing;
+                double dx = ln.effExtPts[i + 1].easting - ax, dy = ln.effExtPts[i + 1].northing - ay;
+                double len2 = dx * dx + dy * dy;
+                if (len2 < 0.0001) continue;
+                double t = ((easting - ax) * dx + (northing - ay) * dy) / len2;
+                if (t < 0) t = 0; else if (t > 1) t = 1;
+                double ex = ax + t * dx - easting, ey = ay + t * dy - northing;
+                double d = ex * ex + ey * ey;
+                if (d < best) { best = d; bestI = i; }
+            }
+            if (bestI < 0) return true;
+            double sx = ln.effExtPts[bestI + 1].easting - ln.effExtPts[bestI].easting;
+            double sy = ln.effExtPts[bestI + 1].northing - ln.effExtPts[bestI].northing;
+            double cross = sx * (northing - ln.effExtPts[bestI].northing) - sy * (easting - ln.effExtPts[bestI].easting);
+            return cross == 0 || (cross > 0 ? 1.0 : -1.0) == ln.effExtSegSign[bestI];
+        }
+
+        /// <summary>
         /// How far (m) beyond the field boundary the turn is ever allowed to reach. Caps the
         /// maneuver so it can only use a strip of road up to the drawn line — never run far
         /// down the pass (e.g. onto a stale/too-far line left from an earlier edit).

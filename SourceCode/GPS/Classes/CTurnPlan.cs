@@ -35,6 +35,11 @@ namespace AgOpenGPS
 
         // length of the pass inside the field (m); 0 = not computed yet
         public double passLength;
+
+        // REQ 2026-12-03-2: which metre of the pass has been driven on the strip - kept through every break
+        // (refill, obstacle, line swap), each metre counted once; runtime only, never persisted
+        public bool[] covered;
+        public int coveredCount;
     }
 
     /// <summary>
@@ -2108,18 +2113,17 @@ namespace AgOpenGPS
 
         // ── REQ 2026-10-17-2: the plan catches up with what was worked without it ──
         // Passes driven with auto turn off are on the map as section coverage, but the plan
-        // never saw them. When auto turn / Follow plan is switched on, every open pass is
-        // checked against the coverage: more than half of it painted (points every 2 m along
-        // it) = worked, the same 50 % rule as the runtime. All coverage counts - it is cleared
-        // before every new operation. What is still open is then laid out again from where
-        // the vehicle is: the open pass it stands on comes first, otherwise the cheapest turn
-        // from the pass it is on (min U-turn) - the current zone first, the others after.
+        // never saw them. Every open pass is checked against the coverage: more than half of it
+        // painted (points every 2 m along it) = worked, the same 50 % rule as the runtime.
+        // REQ 2026-12-02-4 (owner 02.12.): only on the driver's button "Skip worked" - no longer
+        // by itself when auto turn / Follow plan is switched on, and no longer laying the plan out
+        // again from the vehicle (that is the button "Start from here" now).
 
         private const double syncSampleStep = 2.0;    // m between coverage samples on a pass
         private const double syncCellSize = 5.0;      // m, coverage grid cell
 
-        /// <summary>Returns how many passes were newly marked worked (field plans only).</summary>
-        public int SyncWithCoverage()
+        /// <summary>Button "Skip worked": open passes painted over half become worked. Returns how many (field plans only).</summary>
+        public int MarkWorkedFromCoverage()
         {
             if (entries.Count == 0 || mf.tool.isToolOrchard) return 0;
 
@@ -2156,15 +2160,108 @@ namespace AgOpenGPS
                 }
             }
 
-            bool relaid = RelayRemaining(marked > 0);
-            if (marked > 0 || relaid)
+            if (marked > 0)
             {
                 InvalidateRun();
                 mf.FileSaveTurnPlan();
-                Log.EventWriter("TurnPlan: synced with coverage, " + marked + " pass(es) marked worked"
-                    + (relaid ? ", rest re-laid from the vehicle" : ""));
             }
+            Log.EventWriter("TurnPlan: skip worked (coverage), " + marked + " pass(es) marked worked");
             return marked;
+        }
+
+        /// <summary>
+        /// Button "Start from here" (REQ 2026-12-02-4): the open pass nearest the vehicle becomes the next one,
+        /// the rest of the open passes are laid out on from it (its zone first). Worked / skipped stay as they are.
+        /// </summary>
+        public bool StartFromVehicle()
+        {
+            if (entries.Count == 0 || mf.tool.isToolOrchard) return false;
+            bool relaid = RelayRemaining(true, true);
+            if (relaid)
+            {
+                InvalidateRun();
+                mf.FileSaveTurnPlan();
+                Log.EventWriter("TurnPlan: start from here - open passes laid out from the nearest one");
+            }
+            return relaid;
+        }
+
+        /// <summary>
+        /// Button "Skip worked" without a plan (REQ 2026-12-02-4): the passes of the active line painted over half go
+        /// into its worked list, which the auto turn without a plan skips. Pass n is the strip n*w .. (n+1)*w right of
+        /// the reference line (+ nudge), as CABLine / CABCurve count it; a curve's strip is its reference points moved
+        /// along their normal. Sampled every 2 m inside the field, off the headland. Returns how many were added.
+        /// </summary>
+        public int MarkTrackWorkedFromCoverage()
+        {
+            if (mf.trk.idx < 0 || mf.trk.idx >= mf.trk.gArr.Count || mf.bnd.bndList.Count == 0) return 0;
+            CTrk trk = mf.trk.gArr[mf.trk.idx];
+            if (trk.mode != TrackMode.AB && trk.mode != TrackMode.Curve) return 0;
+            double w = mf.tool.width - mf.tool.overlap;
+            if (w < 0.1) return 0;
+            var grid = BuildCoverageGrid();
+            if (grid.Count == 0) return 0;
+
+            // the reference: a list of points with headings (AB = two far ends, a curve = its points)
+            var refPts = new List<vec3>();
+            List<vec3> fence = mf.bnd.bndList[0].fenceLine;
+            if (trk.mode == TrackMode.AB)
+            {
+                double h = trk.heading, se = Math.Sin(h), cn = Math.Cos(h);
+                double tMin = double.MaxValue, tMax = double.MinValue;
+                foreach (var f in fence)
+                {
+                    double t = (f.easting - trk.ptA.easting) * se + (f.northing - trk.ptA.northing) * cn;
+                    tMin = Math.Min(tMin, t); tMax = Math.Max(tMax, t);
+                }
+                for (double t = tMin; t <= tMax; t += syncSampleStep)
+                    refPts.Add(new vec3(trk.ptA.easting + se * t, trk.ptA.northing + cn * t, h));
+            }
+            else
+            {
+                double acc = syncSampleStep;
+                for (int i = 0; i < trk.curvePts.Count; i++)
+                {
+                    if (i > 0) acc += glm.Distance(trk.curvePts[i], trk.curvePts[i - 1]);
+                    if (acc < syncSampleStep) continue;
+                    acc = 0;
+                    refPts.Add(trk.curvePts[i]);
+                }
+            }
+            if (refPts.Count < 2) return 0;
+
+            // which passes the field spans: the fence's side distances from the reference
+            double rMin = double.MaxValue, rMax = double.MinValue;
+            foreach (var f in fence)
+            {
+                double best = double.MaxValue, side = 0;
+                foreach (var r in refPts)
+                {
+                    double de = f.easting - r.easting, dn = f.northing - r.northing;
+                    double d2 = de * de + dn * dn;
+                    if (d2 < best) { best = d2; side = de * Math.Cos(r.heading) - dn * Math.Sin(r.heading); }
+                }
+                rMin = Math.Min(rMin, side); rMax = Math.Max(rMax, side);
+            }
+            int nMin = (int)Math.Floor((rMin - trk.nudgeDistance) / w) - 1, nMax = (int)Math.Ceiling((rMax - trk.nudgeDistance) / w) + 1;
+            if (nMax - nMin > 2000) return 0;
+
+            int added = 0;
+            for (int n = nMin; n <= nMax; n++)
+            {
+                double off = (n + 0.5) * w + trk.nudgeDistance;
+                int total = 0, covered = 0;
+                foreach (var r in refPts)
+                {
+                    var pt = new vec3(r.easting + Math.Cos(r.heading) * off, r.northing - Math.Sin(r.heading) * off, r.heading);
+                    if (mf.bnd.IsPointInsideTurnArea(pt) != 0) continue;    // outside the field or on the headland
+                    total++;
+                    if (IsCovered(grid, pt.easting, pt.northing)) covered++;
+                }
+                if (total >= 3 && covered > 0.5 * total && trk.workedTracks.Add(n)) added++;
+            }
+            Log.EventWriter("TurnPlan: skip worked (coverage) on line '" + trk.name + "', " + added + " pass(es) added to its worked list");
+            return added;
         }
 
         // coverage quads (two triangles each) bucketed on a grid; a triangle strip list is
@@ -2255,7 +2352,7 @@ namespace AgOpenGPS
         /// front (in their old order). Without changes (nothing new worked, the vehicle not on
         /// an open pass out of turn) the plan stays exactly as it is.
         /// </summary>
-        private bool RelayRemaining(bool changed)
+        private bool RelayRemaining(bool changed, bool nearestOpenFirst = false)
         {
             var main = new List<CPlanEntry>();
             foreach (var p in entries) if (!p.IsManual) main.Add(p);
@@ -2270,14 +2367,15 @@ namespace AgOpenGPS
             // the pass the vehicle is on (within 3/4 of a width of it), else the nearest one
             CPlanEntry near = null;
             double nearD = double.MaxValue;
-            foreach (var p in main)
+            //REQ 2026-12-02-4 "Start from here": the nearest OPEN pass, wherever the vehicle stands, comes first
+            foreach (var p in nearestOpenFirst ? open : main)
             {
                 EnsureGeometry(p);
                 double d = DistToPass2(p, mf.pivotAxlePos.easting, mf.pivotAxlePos.northing);
                 if (d < nearD) { nearD = d; near = p; }
             }
             double w = WorkWidth();
-            bool onOpen = near != null && open.Contains(near) && nearD <= 0.5625 * w * w;
+            bool onOpen = near != null && open.Contains(near) && (nearestOpenFirst || nearD <= 0.5625 * w * w);
 
             if (!changed && (!onOpen || near == open[0])) return false;
 
@@ -2343,9 +2441,14 @@ namespace AgOpenGPS
         private void MarkRunEntryWorked(CPlanEntry e, bool undoable)
         {
             EnsureGeometry(e);
-            if (e.isWorked || e.passLength <= 1.0 || runDistance <= 0.5 * e.passLength) return;
+            //REQ 2026-12-03-2 (owner 03.12.): the 50 % rule counts the metres of the pass covered over all its runs -
+            //a break (refill, obstacle, the line on the next pass for a while) no longer starts it over, and a stretch
+            //driven twice counts once (was: the distance of the last run only)
+            if (e.isWorked || e.passLength <= 1.0 || e.coveredCount <= 0.5 * e.passLength) return;
 
             e.isWorked = true;
+            Log.EventWriter("TurnPlan: pass " + e.offsetIdx + " marked worked - "
+                + (100.0 * e.coveredCount / e.passLength).ToString("N0") + " % of " + e.passLength.ToString("N0") + " m covered");
 
             if (undoable)
             {
@@ -2397,7 +2500,11 @@ namespace AgOpenGPS
                 : mf.curve.distanceFromCurrentLinePivot;
 
             if (!mf.isReverse && Math.Abs(lateral) < 0.5 * WorkWidth())
+            {
                 runDistance += mf.distanceCurrentStepFix;
+                Cover(now);
+            }
+            else coverLastBin = -1;
 
             UpdatePassLock(now, lateral);
 
@@ -2485,6 +2592,57 @@ namespace AgOpenGPS
             yt.isTurnCreationTooClose = false;
             yt.turnTooCloseTrigger = false;
             yt.ResetCreatedYouTurn();
+        }
+
+        private CPlanEntry coverLastEntry;
+        private int coverLastBin = -1;
+
+        /// <summary>
+        /// REQ 2026-12-03-2: mark the metre of the pass under the pivot as covered (the pivot projected onto the pass
+        /// polyline; off its ends nothing counts). A step of up to 3 m from the last metre fills the metres between,
+        /// so a fast fix rate never leaves holes.
+        /// </summary>
+        private void Cover(CPlanEntry e)
+        {
+            EnsureGeometry(e);
+            if (e.passLength <= 1.0 || e.segments.Count == 0) { coverLastBin = -1; return; }
+
+            int bins = (int)Math.Ceiling(e.passLength);
+            if (e.covered == null || e.covered.Length != bins) { e.covered = new bool[bins]; e.coveredCount = 0; }
+
+            vec3 p = mf.pivotAxlePos;
+            double best = double.MaxValue, bestS = -1, s0 = 0;
+            foreach (var seg in e.segments)
+            {
+                for (int i = 0; i + 1 < seg.Count; i++)
+                {
+                    double dx = seg[i + 1].easting - seg[i].easting, dy = seg[i + 1].northing - seg[i].northing;
+                    double len = Math.Sqrt(dx * dx + dy * dy);
+                    if (len < 1e-6) continue;
+                    double t = ((p.easting - seg[i].easting) * dx + (p.northing - seg[i].northing) * dy) / (len * len);
+                    if (t >= 0 && t <= 1)
+                    {
+                        double ex = seg[i].easting + t * dx - p.easting, ey = seg[i].northing + t * dy - p.northing;
+                        double d = ex * ex + ey * ey;
+                        if (d < best) { best = d; bestS = s0 + t * len; }
+                    }
+                    s0 += len;
+                }
+            }
+            if (bestS < 0) { coverLastBin = -1; return; }
+
+            int bin = Math.Min(bins - 1, (int)bestS);
+            int from = bin, to = bin;
+            if (coverLastEntry == e && coverLastBin >= 0 && Math.Abs(bin - coverLastBin) <= 3)
+            {
+                from = Math.Min(bin, coverLastBin);
+                to = Math.Max(bin, coverLastBin);
+            }
+            for (int b = from; b <= to; b++)
+                if (!e.covered[b]) { e.covered[b] = true; e.coveredCount++; }
+
+            coverLastEntry = e;
+            coverLastBin = bin;
         }
 
         private void EnsureGeometry(CPlanEntry p)

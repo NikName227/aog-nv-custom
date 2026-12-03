@@ -6036,6 +6036,66 @@ public static string gsOrchPlanterBehind {
             }
         }
         
+        public static string gsSDesc {
+            get {
+                return ResourceManager.GetString("gsSDesc", resourceCulture);
+            }
+        }
+        
+        public static string gsSSketchEntry {
+            get {
+                return ResourceManager.GetString("gsSSketchEntry", resourceCulture);
+            }
+        }
+        
+        public static string gsSSketchOffset {
+            get {
+                return ResourceManager.GetString("gsSSketchOffset", resourceCulture);
+            }
+        }
+        
+        public static string gsSSketchNoS {
+            get {
+                return ResourceManager.GetString("gsSSketchNoS", resourceCulture);
+            }
+        }
+        
+        public static string gsSkipWorked {
+            get {
+                return ResourceManager.GetString("gsSkipWorked", resourceCulture);
+            }
+        }
+
+        public static string gsStartHere {
+            get {
+                return ResourceManager.GetString("gsStartHere", resourceCulture);
+            }
+        }
+
+        public static string gsSkipWorkedDone {
+            get {
+                return ResourceManager.GetString("gsSkipWorkedDone", resourceCulture);
+            }
+        }
+
+        public static string gsStartHereDone {
+            get {
+                return ResourceManager.GetString("gsStartHereDone", resourceCulture);
+            }
+        }
+
+        public static string gsStartHereNone {
+            get {
+                return ResourceManager.GetString("gsStartHereNone", resourceCulture);
+            }
+        }
+
+        public static string gsSSketchRow {
+            get {
+                return ResourceManager.GetString("gsSSketchRow", resourceCulture);
+            }
+        }
+        
         public static string gsTurnStyleUK {
             get {
                 return ResourceManager.GetString("gsTurnStyleUK", resourceCulture);

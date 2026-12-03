@@ -317,6 +317,9 @@ namespace AgOpenGPS
                 //reset the counter
                 oneSecondCounter = 0;
 
+                //REQ 2026-12-02-6: the skip button is the Turn lines settings while Automatic turn is on
+                UpdateSkipButtonFace();
+
                 //counter used for saving field in background - is actually 30 second
                 fileSaveCounter++;
 
